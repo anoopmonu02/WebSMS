@@ -3,9 +3,11 @@ package com.smsweb.sms.controllers.mobile;
 import com.smsweb.sms.dto.mobile.ApiResponse;
 import com.smsweb.sms.dto.mobile.MobileProfileUpdateRequest;
 import com.smsweb.sms.models.student.AcademicStudent;
+import com.smsweb.sms.models.mobile.StudentHealthInfo;
 import com.smsweb.sms.models.student.Student;
 import com.smsweb.sms.services.mobile.MobileAcademicYearService;
 import com.smsweb.sms.services.mobile.MobileStudentProfileService;
+import com.smsweb.sms.services.mobile.StudentHealthInfoService;
 import com.smsweb.sms.services.student.AcademicStudentService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
@@ -52,13 +54,16 @@ public class MobileStudentController {
     private final AcademicStudentService academicStudentService;      // existing, unchanged
     private final MobileAcademicYearService academicYearService;     // new, mobile-only
     private final MobileStudentProfileService profileService;        // new, mobile-only
+    private final StudentHealthInfoService healthInfoService;        // new, mobile-only (read: height/weight)
 
     public MobileStudentController(AcademicStudentService academicStudentService,
                                     MobileAcademicYearService academicYearService,
-                                    MobileStudentProfileService profileService) {
+                                    MobileStudentProfileService profileService,
+                                    StudentHealthInfoService healthInfoService) {
         this.academicStudentService = academicStudentService;
         this.academicYearService = academicYearService;
         this.profileService = profileService;
+        this.healthInfoService = healthInfoService;
     }
 
     // ── GET /api/v1/student/profile ───────────────────────────────────────────
@@ -113,6 +118,20 @@ public class MobileStudentController {
                 s.getCategory() != null ? s.getCategory().getCategoryName() : null);
         profile.put("caste",
                 s.getCast() != null ? s.getCast().getCastName() : null);
+
+        // ── Family / Physical / Bank (read-only view; edits go through PUT /profile) ──
+        // height/weight: student_health_info is the source of truth (Student.height/weight are legacy).
+        Optional<StudentHealthInfo> health = healthInfoService.getByAcademicStudentId(as.getId());
+        profile.put("fatherQualification", s.getFatherQualification());
+        profile.put("motherQualification", s.getMotherQualification());
+        profile.put("email",               s.getUserEntity() != null ? s.getUserEntity().getEmail() : null);
+        profile.put("height",              health.map(StudentHealthInfo::getHeight).orElse(null));
+        profile.put("weight",              health.map(StudentHealthInfo::getWeight).orElse(null));
+        profile.put("distanceFromSchool",  s.getDistanceFromSchool());
+        profile.put("bankName",            s.getBank() != null ? s.getBank().getBankName() : null);
+        profile.put("branchName",          s.getBranchName());
+        profile.put("ifscCode",            s.getIfscCode());
+        profile.put("accountNoMasked",     maskAccountNo(s.getAccountNo()));
 
         // ── Contact ───────────────────────────────────────────────────────────
         profile.put("address",   s.getAddress());
@@ -288,6 +307,14 @@ public class MobileStudentController {
     // ── Helper ────────────────────────────────────────────────────────────────
 
     /** Masks Aadhaar: show only last 4 digits — "XXXX XXXX 1234" */
+    /** Never expose the full account number on the read-only profile — last 4 digits only. */
+    private String maskAccountNo(String accountNo) {
+        if (accountNo == null || accountNo.isBlank()) return null;
+        String trimmed = accountNo.trim();
+        if (trimmed.length() <= 4) return "XXXXXX";
+        return "XXXXXX" + trimmed.substring(trimmed.length() - 4);
+    }
+
     private String maskAadhar(String aadhar) {
         if (aadhar == null || aadhar.length() < 4) return aadhar;
         return "XXXX XXXX " + aadhar.substring(aadhar.length() - 4);
