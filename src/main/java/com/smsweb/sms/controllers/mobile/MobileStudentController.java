@@ -124,7 +124,8 @@ public class MobileStudentController {
         Optional<StudentHealthInfo> health = healthInfoService.getByAcademicStudentId(as.getId());
         profile.put("fatherQualification", s.getFatherQualification());
         profile.put("motherQualification", s.getMotherQualification());
-        profile.put("email",               s.getUserEntity() != null ? s.getUserEntity().getEmail() : null);
+        // Raw address is not sent on this read-only view (Edit Profile gets it from GET /profile/editable).
+        profile.put("emailMasked",         maskEmail(s.getUserEntity() != null ? s.getUserEntity().getEmail() : null));
         profile.put("height",              health.map(StudentHealthInfo::getHeight).orElse(null));
         profile.put("weight",              health.map(StudentHealthInfo::getWeight).orElse(null));
         profile.put("distanceFromSchool",  s.getDistanceFromSchool());
@@ -313,6 +314,18 @@ public class MobileStudentController {
         String trimmed = accountNo.trim();
         if (trimmed.length() <= 4) return "XXXXXX";
         return "XXXXXX" + trimmed.substring(trimmed.length() - 4);
+    }
+
+    /** Masks an email for the read-only profile: first 2 characters of the name and the full domain — "an******@gmail.com". */
+    private String maskEmail(String email) {
+        if (email == null || email.isBlank()) return null;
+        String trimmed = email.trim();
+        int at = trimmed.lastIndexOf('@');
+        if (at <= 0) return "XXXXXX";                       // not a normal address: reveal nothing
+        String name   = trimmed.substring(0, at);
+        String domain = trimmed.substring(at);              // includes '@'
+        int keep = name.length() <= 2 ? 1 : 2;
+        return name.substring(0, keep) + "*".repeat(Math.max(name.length() - keep, 3)) + domain;
     }
 
     private String maskAadhar(String aadhar) {
