@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Admit Cards - ' + ${gradeName}">Admit Cards</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style th:if="${perPage == 4}">@page { size: A4 landscape; margin: 8mm; }</style>
+  <style th:unless="${perPage == 4}">@page { size: A4 portrait; margin: 8mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div>
+    <p th:text="${#lists.size(admit.cards())} + ' cards · ' + ${gradeName} + ' · ' + ${mediumName} + ' medium'"></p>
+    <p class="warn" th:if="${!#lists.isEmpty(admit.stopped())}" th:text="'Not eligible, so no card: ' + ${#strings.listJoin(admit.stopped(), ', ')}"></p>
+    <p class="warn" th:if="${!#lists.isEmpty(admit.incomplete())}" th:text="'Optional subject not chosen, so no card: ' + ${#strings.listJoin(admit.incomplete(), ', ')}"></p>
+  </div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet" th:each="page : ${pages}" th:classappend="${perPage == 4} ? 'landscape' : ''">
+  <div class="cards" th:classappend="${perPage == 4} ? 'four' : 'two'">
+    <div class="card-admit" th:each="c : ${page}" th:classappend="${#lists.size(c.papers()) > 6} ? 'many' : ''">
+      <div class="card-head">
+        <img th:if="${headerView.hasLogo()}" th:src="@{/exam/print-logo}" alt="">
+        <div>
+          <span class="card-banner" th:text="'Admit Card ' + ${examName} + ' ' + ${sessionName}"></span>
+          <div class="card-school" th:text="${headerView.name()}"></div>
+        </div>
+      </div>
+      <table class="card-fields">
+        <colgroup><col class="label"><col><col class="label2"><col class="value2"></colgroup>
+        <tr><th>ROLL NO.</th><td class="roll" colspan="3" th:text="${c.student().rollNo()}"></td></tr>
+        <tr><th>SCHOLAR'S NAME</th><td colspan="3" th:text="${#strings.toUpperCase(c.student().name())}"></td></tr>
+        <tr><th>FATHER'S NAME</th><td colspan="3" th:text="${#strings.toUpperCase(c.student().fatherName())}"></td></tr>
+        <tr><th>GRADE</th><td th:text="${grade}"></td><th>SECTION</th><td th:text="${c.student().section()}"></td></tr>
+        <tr><th>S.R. NO.</th><td colspan="3" th:text="${c.student().srNo()}"></td></tr>
+        <tr><th>SUBJECTS</th><td colspan="3">
+          <ol class="subjects">
+            <li th:each="p : ${c.papers()}"><div><span th:text="${#strings.toUpperCase(p.name())}"></span><small th:if="${p.when() != null}" th:text="${p.when()}"></small></div></li>
+          </ol>
+        </td></tr>
+      </table>
+      <div class="card-note" th:if="${!#strings.isEmpty(admitNote)}" th:text="${admitNote}"></div>
+      <div class="card-sign"><span>Student's signature</span><span>Principal</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

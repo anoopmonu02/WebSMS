@@ -231,6 +231,8 @@ public class WebSecurityConfig {
                         .requestMatchers("/sibling/**").hasAnyRole("ADMIN", "SUPERADMIN", "ACCOUNTENT", "STAFF")
                         .requestMatchers("/universal/download-docs/**").hasAnyRole("ADMIN", "SUPERADMIN", "TEACHER", "ACCOUNTENT", "STAFF")
                         .requestMatchers("/universal/**").hasAnyRole("ADMIN", "SUPERADMIN", "STAFF")
+                        // Examination module screens; @CheckAccess decides what STAFF may do on each
+                        .requestMatchers("/exam/**").hasAnyRole("ADMIN", "SUPERADMIN", "STAFF")
                         .requestMatchers("/message/**").hasAnyRole("ADMIN", "SUPERADMIN", "TEACHER", "ACCOUNTENT", "STAFF")
 
                         // Dashboard accessible to all authenticated non-student users

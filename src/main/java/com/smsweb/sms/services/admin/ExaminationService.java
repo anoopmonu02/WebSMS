@@ -34,6 +34,7 @@ public class ExaminationService {
 
     public Examination save(Examination examination){
         log.info("Inside save");
+        examination.setLocalName(blankToNull(examination.getLocalName()));
         try{
             return examinationRepository.save(examination);
         }catch(DataIntegrityViolationException de){
@@ -41,6 +42,36 @@ public class ExaminationService {
         }catch(Exception e){
             throw new ObjectNotSaveException("Unable to save examination", e);
         }
+    }
+
+    public Examination getByUuid(String uuid){
+        return examinationRepository.findByUuid(UUID.fromString(uuid))
+                .orElseThrow(() -> new IllegalArgumentException("Examination not found."));
+    }
+
+    /** Changes an examination's names, type and remark. */
+    public Examination update(String uuid, String name, String localName,
+                              com.smsweb.sms.models.exam.ExamType examType, String remarks){
+        log.info("Inside update");
+        if (name == null || name.isBlank() || name.trim().length() > 255) {
+            throw new IllegalArgumentException("Enter an examination name (up to 255 characters).");
+        }
+        if (localName != null && localName.trim().length() > 100) {
+            throw new IllegalArgumentException("Local name should not exceed 100 characters.");
+        }
+        if (remarks != null && remarks.length() > 500) {
+            throw new IllegalArgumentException("Remark should not exceed 500 characters.");
+        }
+        Examination examination = getByUuid(uuid);
+        examination.setExaminationName(name.trim());
+        examination.setLocalName(localName);
+        examination.setExamType(examType);
+        examination.setRemarks(remarks);
+        return save(examination);
+    }
+
+    private static String blankToNull(String value){
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     public String deleteExamination(String uuid){
@@ -70,11 +101,21 @@ public class ExaminationService {
         }
     }
 
-    public String deleteExamDetails(String uuid){
+    /** An exam of this branch and session, or null. */
+    public ExamDetails getExamDetailOfBranch(String uuid, Long schoolId, Long academicYearId){
+        return examDetailsRepository.findByUuid(UUID.fromString(uuid))
+                .filter(e -> e.getSchool().getId().equals(schoolId) && e.getAcademicYear().getId().equals(academicYearId))
+                .orElse(null);
+    }
+
+    public String deleteExamDetails(String uuid, Long schoolId, Long academicYearId){
         log.info("Inside deleteExamDetails");
         try{
-            Long id = examDetailsRepository.findByUuid(UUID.fromString(uuid)).get().getId();
-            examDetailsRepository.deleteById(id);
+            ExamDetails details = getExamDetailOfBranch(uuid, schoolId, academicYearId);
+            if (details == null) {
+                return "notfound";
+            }
+            examDetailsRepository.deleteById(details.getId());
             return "success";
         } catch(Exception e){
             throw new ObjectNotSaveException("Unable to delete examination", e);

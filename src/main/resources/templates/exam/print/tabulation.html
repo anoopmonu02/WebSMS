@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Tabulation Register - ' + ${gradeName}">Tabulation Register</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style>@page { size: A4 landscape; margin: 8mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div>
+    <p th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · ' + ${examName} + ' · one table per section'"></p>
+    <p class="warn" th:each="w : ${report.warnings()}" th:text="${w}"></p>
+  </div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet landscape" th:each="s : ${report.sections()}">
+  <h1 th:text="${headerView.name()}"></h1>
+  <div class="meta">
+    <span th:text="'TABULATION REGISTER · ' + ${examName} + ' ' + ${sessionName}"></span>
+    <span th:text="${gradeName} + ' - ' + ${s.section()} + ' · ' + ${mediumName} + ' medium'"></span>
+  </div>
+  <table class="grid tab">
+    <thead>
+    <tr>
+      <th>Roll No</th><th>SR No</th><th class="tab-name">Student's Name<small>Father's Name</small></th>
+      <th th:each="h : ${report.heads()}">
+        <span th:text="${h.subject()} + (${!h.graded() and !h.counted()} ? ' *' : '')"></span>
+        <small th:text="${h.graded()} ? 'Grade' : ${h.max()}"></small>
+        <small th:if="${!#strings.isEmpty(h.note())}" th:text="${h.note()}"></small>
+      </th>
+      <th>Total<small th:text="${report.max()}"></small></th><th>%</th><th>Result</th><th>Division</th><th>Rank</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="l : ${s.lines()}">
+      <td class="center"><b th:text="${l.rollNo()}"></b></td>
+      <td class="center" th:text="${l.srNo()}"></td>
+      <td class="tab-name"><span th:text="${#strings.toUpperCase(l.name())}"></span><small th:text="${#strings.toUpperCase(l.fatherName())}"></small></td>
+      <td class="center" th:each="c : ${l.cells()}" th:classappend="${c.failed()} ? 'tab-fail' : ''">
+        <span th:text="${c.value()} + (${c.failed()} ? ' F' : '')"></span><small th:if="${!#strings.isEmpty(c.parts())}" th:text="${c.parts()}"></small>
+      </td>
+      <td class="center"><b th:text="${l.total()}"></b></td>
+      <td class="center" th:text="${l.percent()}"></td>
+      <td class="center" th:text="${l.result()}"></td>
+      <td class="center" th:text="${l.division()}"></td>
+      <td class="center" th:text="${l.rank()}"></td>
+    </tr>
+    </tbody>
+  </table>
+  <div class="tab-note" th:if="${report.someNotCounted()}">* Not added to the total.</div>
+</div>
+<!--/* Every student in one table, for the data table of the selection page. Never shown here. */-->
+<table id="register" hidden th:attr="data-photos=@{/student/images/}">
+  <thead>
+  <tr>
+    <th>Student Name</th><th>Father Name</th><th>Grade-Section</th><th>Roll No</th><th>SR</th>
+    <th th:each="h : ${report.heads()}" th:text="${h.subject()} + (${!h.graded() and !h.counted()} ? ' *' : '') + ' (' + (${h.graded()} ? 'Grade' : ${h.max()}) + ')'"></th>
+    <th th:text="'Total (' + ${report.max()} + ')'"></th><th>%</th><th>Result</th><th>Division</th><th>Rank</th>
+  </tr>
+  </thead>
+  <tbody>
+  <th:block th:each="s : ${report.sections()}">
+    <tr th:each="l : ${s.lines()}">
+      <!--/* The father's name shows under the student's; its own column is hidden on screen and kept for export. */-->
+      <td><div class="list-cell"><span class="list-avatar" aria-hidden="true" th:attr="data-photo=${l.photo()}"></span><span><span class="list-name-text" th:text="${#strings.toUpperCase(l.name())}"></span><small th:text="${#strings.toUpperCase(l.fatherName())}"></small></span></div></td>
+      <td th:text="${#strings.toUpperCase(l.fatherName())}"></td>
+      <td th:text="${gradeName} + '-' + ${s.section()}"></td>
+      <td th:text="${l.rollNo()}"></td>
+      <td th:text="${l.srNo()}"></td>
+      <td th:each="c : ${l.cells()}" th:text="${c.value()} + (${c.failed()} ? ' F' : '') + (${#strings.isEmpty(c.parts())} ? '' : ' [' + ${c.parts()} + ']')"></td>
+      <td th:text="${l.total()}"></td>
+      <td th:text="${l.percent()}"></td>
+      <td th:text="${l.result()}"></td>
+      <td th:text="${l.division()}"></td>
+      <td th:text="${l.rank()}"></td>
+    </tr>
+  </th:block>
+  </tbody>
+</table>
+</body>
+</html>

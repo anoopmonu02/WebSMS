@@ -1,0 +1,14 @@
+.mk-progress th, .mk-progress td { vertical-align: middle; }
+.mk-cell { min-width: 6.5rem; }
+.mk-cell.mk-active { outline: 2px solid var(--bs-primary, #2563eb); outline-offset: 1px; }
+.mk-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+.mk-toolbar .mk-grow { flex: 1 1 14rem; }
+.mk-scroll { overflow: auto; max-height: 65vh; border: 1px solid #e5e7eb; border-radius: .5rem; background: #fff; }
+.mk-grid { margin: 0; white-space: nowrap; }
+.mk-grid thead th { position: sticky; top: 0; z-index: 2; background: #f8fafc; vertical-align: bottom; font-size: .8rem; }
+.mk-grid thead th small { display: block; font-weight: 400; color: #6b7280; }
+.mk-grid .mk-input { width: 5rem; text-align: center; margin: 0 auto; }
+.mk-grid .mk-input.mk-bad { border-color: #dc2626; background: #fef2f2; }
+.mk-grid .mk-input.mk-changed { border-color: #d97706; background: #fffbeb; }
+.mk-grid .mk-input.mk-absent { font-weight: 600; color: #b45309; }
+.mk-grid .mk-total { font-weight: 700; }

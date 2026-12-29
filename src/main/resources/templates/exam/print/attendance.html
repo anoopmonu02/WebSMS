@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Attendance - ' + ${gradeName}">Attendance</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style th:if="${attendance.landscape()}">@page { size: A4 landscape; margin: 8mm; }</style>
+  <style th:unless="${attendance.landscape()}">@page { size: A4 portrait; margin: 8mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div>
+    <p th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · sections: ' + ${attendance.sections()} + ' · ' + (${attendance.landscape()} ? 'landscape' : 'portrait') + ' page'"></p>
+    <p class="warn" th:unless="${attendance.hasTimetable()}">No timetable for this grade yet, so the date columns are blank.</p>
+  </div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet" th:each="sheet : ${attendance.sheets()}" th:classappend="${attendance.landscape()} ? 'landscape' : ''">
+  <h1 th:text="${headerView.name()}"></h1>
+  <div class="meta">
+    <span th:text="${examName} + ' ' + ${sessionName}"></span>
+    <span th:text="${sheet.parts() > 1} ? 'ATTENDANCE LIST (dates ' + ${sheet.part()} + ' of ' + ${sheet.parts()} + ')' : 'ATTENDANCE LIST'">ATTENDANCE LIST</span>
+    <span th:text="${gradeName} + ' - ' + ${sheet.section()} + ' (' + ${mediumName} + ')'"></span>
+  </div>
+  <table class="grid list att">
+    <thead>
+    <tr>
+      <th>Roll No</th><th>SNo</th><th>Grade</th><th>Sec</th><th>SR No</th><th>Student Name</th><th>Father Name</th>
+      <th class="date-col" th:each="d : ${sheet.dates()}" th:text="${d}"></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="s, i : ${sheet.students()}">
+      <td class="center"><b th:text="${s.rollNo()}"></b></td>
+      <td class="center" th:text="${i.count}"></td>
+      <td class="center" th:text="${grade}"></td>
+      <td class="center" th:text="${s.section()}"></td>
+      <td th:text="${s.srNo()}"></td>
+      <td th:text="${#strings.toUpperCase(s.name())}"></td>
+      <td th:text="${#strings.toUpperCase(s.fatherName())}"></td>
+      <td class="date-col" th:each="d : ${sheet.dates()}"></td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

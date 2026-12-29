@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sms="http://www.smsweb.com/thymeleaf"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title>Grade Exam Setup</title>
+</head>
+<body>
+<section>
+  <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
+  <link type="text/css" rel="stylesheet" th:href="@{/css/exam-setup.css}"/>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-12">
+        <div class="page-header page-header-row">
+          <div>
+            <h1 class="page-header-title">Grade Exam Setup</h1>
+            <div class="page-header-subtitle">Subjects, papers and marks of one grade for one exam.</div>
+          </div>
+        </div>
+
+        <div class="alert alert-warning" th:unless="${hasBranch}">Your login is not linked to a branch and session, so there is nothing to show here.</div>
+
+        <form class="xs-picker" method="get" th:if="${hasBranch}" id="xsPicker">
+          <label>Exam
+            <select class="form-select" name="exam" required>
+              <option value="">Select exam</option>
+              <option th:each="e : ${exams}" th:value="${e.id()}" th:text="${e.name()}" th:selected="${e.id() == examId}"></option>
+            </select>
+          </label>
+          <label>Medium
+            <select class="form-select" name="medium" required>
+              <option value="">Select medium</option>
+              <option th:each="m : ${mediums}" th:value="${m.id}" th:text="${m.mediumName}" th:selected="${m.id == mediumId}"></option>
+            </select>
+          </label>
+          <label>Grade
+            <select class="form-select" name="grade" required>
+              <option value="">Select grade</option>
+              <option th:each="g : ${grades}" th:value="${g.id}" th:text="${g.gradeName}" th:selected="${g.id == gradeId}"></option>
+            </select>
+          </label>
+        </form>
+        <div class="alert alert-info" th:if="${hasBranch and #lists.isEmpty(exams)}">No exam is added for this session yet. <a th:href="@{/admin/examinations-date}">Add it in Exam Details</a> first.</div>
+
+        <div th:if="${hasBranch and examId != null and gradeId != null and mediumId != null}">
+          <div id="xsApp" class="xs-app"
+               th:attr="data-exam=${examId},data-grade=${gradeId},data-medium=${mediumId},data-base=@{/exam/setup}">
+            <div class="xs-loading"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
+          </div>
+          <div class="d-none" id="xsAccess">
+            <span sms:access="EXAM_CLASS_SETUP:EDIT" data-can="edit"></span>
+            <span sms:access="EXAM_CLASS_SETUP:DELETE" data-can="delete"></span>
+          </div>
+        </div>
+
+        <div class="config-list-card mt-3" th:if="${hasBranch and (examId == null or gradeId == null or mediumId == null)}">
+          <div class="xs-list-head">Saved setups</div>
+          <a class="config-row text-decoration-none" th:each="s : ${saved}" th:if="${#lists.contains(exams.![id()], s.examId())}"
+             th:href="@{/exam/setup(exam=${s.examId()},grade=${s.gradeId()},medium=${s.mediumId()})}">
+            <span class="config-row-icon"><i class="bi bi-ui-checks-grid"></i></span>
+            <span class="config-row-text">
+              <span class="config-row-name d-block" th:text="${s.label()}"></span>
+              <span class="config-row-meta" th:text="${s.subjectCount()} + ' subjects'"></span>
+            </span>
+            <i class="bi bi-chevron-right text-muted"></i>
+          </a>
+          <div class="p-3 text-muted small">Choose an exam, medium and grade above to create or open a setup.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script th:src="@{/js/exam-ui.js}"></script>
+  <script th:src="@{/js/exam-setup.js}"></script>
+</section>
+</body>
+</html>

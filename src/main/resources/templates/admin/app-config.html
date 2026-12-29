@@ -15,10 +15,13 @@
      but the row keeps its 2.5em left padding, so the switch sat to the right of the card text and its floated box pushed
      the fields below it sideways. A flex row puts the switch and its label on one line, flush left. The Mobile Access
      switch in the page header is not in these tabs and is left as it was. */
+  #pane-examination .form-switch,
   #pane-email .form-switch,
   #pane-notifications .form-switch { display: flex; align-items: center; gap: .65rem; padding-left: 0; min-height: 1.6em; }
+  #pane-examination .form-switch .form-check-input,
   #pane-email .form-switch .form-check-input,
   #pane-notifications .form-switch .form-check-input { float: none; flex: none; }
+  #pane-examination .form-switch .form-check-label,
   #pane-email .form-switch .form-check-label,
   #pane-notifications .form-switch .form-check-label { margin: 0; }
   .status-text-on  { color: #198754; font-weight: 700; white-space: nowrap; }
@@ -78,6 +81,16 @@
     <li class="nav-item">
       <button class="nav-link" id="tab-birthday-btn" type="button" data-pane="pane-birthday">
         <i class="bi bi-cake2 me-1"></i>Birthday
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="tab-school-profile-btn" type="button" data-pane="pane-school-profile">
+        <i class="bi bi-building me-1"></i>School Profile
+      </button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="tab-examination-btn" type="button" data-pane="pane-examination">
+        <i class="bi bi-journal-check me-1"></i>Examination
       </button>
     </li>
   </ul>
@@ -152,6 +165,14 @@
 
   <!-- ═══════════════ BIRTHDAY TAB ═══════════════ -->
   <div th:replace="~{admin/config-tabs/birthday-tab :: pane}"></div>
+
+  <!-- ═══════════════ SCHOOL PROFILE TAB ═══════════════ -->
+  <div id="pane-school-profile" class="config-pane d-none">
+    <div th:replace="~{admin/config-tabs/school-profile-card :: card}"></div>
+  </div>
+
+  <!-- ═══════════════ EXAMINATION TAB ═══════════════ -->
+  <div th:replace="~{admin/config-tabs/exam-tab :: pane}"></div>
 
   <!-- ═══════════════ DISCOUNT TAB ═══════════════ -->
   <div id="pane-discount" class="config-pane d-none"
@@ -240,7 +261,7 @@ document.addEventListener('DOMContentLoaded', function () {
   tabButtons.forEach(function (b) {
     b.addEventListener('click', function () {
       showPane(b.dataset.pane);
-      try { var hashes = { 'pane-discount': '#discount', 'pane-email': '#email', 'pane-backup': '#backup', 'pane-notifications': '#notifications', 'pane-birthday': '#birthday' }; history.replaceState(null, '', hashes[b.dataset.pane] ? hashes[b.dataset.pane] : location.pathname + location.search); } catch (e) {}
+      try { var hashes = { 'pane-discount': '#discount', 'pane-email': '#email', 'pane-backup': '#backup', 'pane-notifications': '#notifications', 'pane-birthday': '#birthday', 'pane-school-profile': '#school-profile', 'pane-examination': '#examination' }; history.replaceState(null, '', hashes[b.dataset.pane] ? hashes[b.dataset.pane] : location.pathname + location.search); } catch (e) {}
     });
   });
   if (location.hash === '#discount') { showPane('pane-discount'); }
@@ -248,6 +269,8 @@ document.addEventListener('DOMContentLoaded', function () {
   if (location.hash === '#backup') { showPane('pane-backup'); }
   if (location.hash === '#notifications') { showPane('pane-notifications'); }
   if (location.hash === '#birthday') { showPane('pane-birthday'); }
+  if (location.hash === '#school-profile') { showPane('pane-school-profile'); }
+  if (location.hash === '#examination') { showPane('pane-examination'); }
 
   var msgBox = document.getElementById('mobileMaintenanceMessage');
   var countEl = document.getElementById('msgCharCount');

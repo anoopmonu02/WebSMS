@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sms="http://www.smsweb.com/thymeleaf"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title>Wings</title>
+</head>
+<body>
+<section>
+  <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-12">
+        <div class="page-header page-header-row">
+          <h1 class="page-header-title">Wings
+            <span class="header-count-badge" th:text="${#lists.size(wings)}">0</span>
+          </h1>
+          <div class="page-header-actions">
+            <button sms:access="EXAM_WING:CREATE" th:if="${hasBranch}" type="button" class="btn-cta" data-toggle-add>
+              <i class="bi bi-plus-lg"></i> Add Wing
+            </button>
+          </div>
+        </div>
+
+        <div class="alert alert-warning" th:unless="${hasBranch}">Your login is not linked to a branch, so there is nothing to show here.</div>
+        <p class="small text-muted" th:if="${hasBranch}">A wing is a group of grades, such as Primary or Senior. A grade can be in one wing only; grades already used are greyed out.</p>
+
+        <div class="inline-panel wing-panel" id="addPanel" sms:access="EXAM_WING:CREATE" th:if="${hasBranch}">
+          <div class="inline-panel-body">
+            <form th:action="@{/exam/wing}" method="post" class="flex-grow-1">
+              <div class="inline-panel-form two-field mb-2">
+                <input type="text" class="form-control form-control-sm" name="wingName" placeholder="Wing name, e.g. Primary" autocomplete="off" required maxlength="100">
+                <input type="text" class="form-control form-control-sm" name="localName" placeholder="Local name (optional)" autocomplete="off" maxlength="100">
+                <label class="small d-flex align-items-center gap-1">Order
+                  <input type="number" class="form-control form-control-sm" name="sortOrder" value="0" style="min-width:80px;max-width:80px" min="0" max="9999"></label>
+                <label class="small d-flex align-items-center gap-1">Roll numbers by
+                  <select class="form-select form-select-sm w-auto" name="rollNoOrder">
+                    <option value="SECTION_SR_NO">S.R. No.</option>
+                    <option value="SECTION_NAME">Name (A-Z)</option>
+                  </select></label>
+                
+              </div>
+              <div class="wing-classes">
+                <label class="wing-class" th:each="g : ${grades}">
+                  <input type="checkbox" name="gradeIds" th:value="${g.id}" th:id="|g-new-${g.id}|" th:disabled="${takenBy.containsKey(g.id)}">
+                  <span th:text="${g.gradeName}"></span>
+                </label>
+              </div>
+              <div class="inline-panel-actions wing-actions">
+                <button type="submit" class="btn-accent-solid"><i class="bi bi-check2"></i> Save</button>
+                <button type="button" class="btn-accent-ghost" data-toggle-add>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="config-list-card" th:unless="${#lists.isEmpty(wings)}">
+          <div id="masterList">
+          <th:block th:each="w : ${wings}">
+            <div class="config-row row-view" th:attr="data-name=${#strings.toLowerCase(w.wingName)}">
+              <div class="config-row-icon"><i class="bi bi-diagram-3"></i></div>
+              <div class="config-row-text">
+                <div class="config-row-name">
+                  <span th:text="${w.wingName}"></span>
+                  <span class="text-muted ms-2" th:if="${w.localName != null}" th:text="${w.localName}"></span>
+                  <span class="badge text-bg-secondary ms-2" th:unless="${w.active}">Inactive</span>
+                </div>
+                <div class="config-row-meta">
+                  <span th:text="${w.rollNoOrder.name() == 'SECTION_SR_NO'} ? 'Roll numbers by S.R. No.' : 'Roll numbers by name'"></span>
+                  &middot;
+                  <th:block th:each="g : ${grades}"><span class="badge text-bg-light me-1" th:if="${selected.get(w.id).contains(g.id)}" th:text="${g.gradeName}"></span></th:block>
+                  <span th:if="${selected.get(w.id).isEmpty()}">No grades yet</span>
+                </div>
+              </div>
+              <div class="config-row-actions">
+                <button sms:access="EXAM_WING:EDIT" type="button" class="config-icon-btn" title="Edit" th:attr="data-edit=${w.id}">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <form sms:access="EXAM_WING:DELETE" th:action="@{/exam/wing/delete/{id}(id=${w.id})}" method="post" style="display:contents;"
+                      th:attr="data-confirm=|Delete the wing ${w.wingName}? This cannot be undone.|">
+                  <button type="submit" class="config-icon-btn danger" title="Delete"><i class="bi bi-trash3"></i></button>
+                </form>
+              </div>
+            </div>
+            <div sms:access="EXAM_WING:EDIT" th:id="'edit-row-' + ${w.id}" class="config-row row-edit d-none">
+              <div class="config-row-icon"><i class="bi bi-pencil"></i></div>
+              <form th:action="@{/exam/wing/{id}(id=${w.id})}" method="post" class="flex-grow-1">
+              <div class="inline-panel-form two-field mb-2">
+                <input type="text" class="form-control form-control-sm" name="wingName" th:value="${w.wingName}" placeholder="Wing name, e.g. Primary" autocomplete="off" required maxlength="100">
+                <input type="text" class="form-control form-control-sm" name="localName" th:value="${w.localName}" placeholder="Local name (optional)" autocomplete="off" maxlength="100">
+                <label class="small d-flex align-items-center gap-1">Order
+                  <input type="number" class="form-control form-control-sm" name="sortOrder" th:value="${w.sortOrder}" style="min-width:80px;max-width:80px" min="0" max="9999"></label>
+                <label class="small d-flex align-items-center gap-1">Roll numbers by
+                  <select class="form-select form-select-sm w-auto" name="rollNoOrder">
+                    <option value="SECTION_SR_NO" th:selected="${w.rollNoOrder.name() == 'SECTION_SR_NO'}">S.R. No.</option>
+                    <option value="SECTION_NAME" th:selected="${w.rollNoOrder.name() == 'SECTION_NAME'}">Name (A-Z)</option>
+                  </select></label>
+                <label class="small d-flex align-items-center gap-1"><input type="checkbox" name="active" value="true" th:checked="${w.active}"> Active</label>
+              </div>
+              <div class="wing-classes">
+                <label class="wing-class" th:each="g : ${grades}">
+                  <input type="checkbox" name="gradeIds" th:value="${g.id}" th:id="|g-${w.id}-${g.id}|" th:checked="${selected.get(w.id).contains(g.id)}" th:disabled="${takenBy.containsKey(g.id) and !selected.get(w.id).contains(g.id)}">
+                  <span th:text="${g.gradeName}"></span>
+                </label>
+              </div>
+              <div class="inline-panel-actions wing-actions">
+                <button type="submit" class="btn-accent-solid"><i class="bi bi-check2"></i> Save</button>
+                <button type="button" class="btn-accent-ghost" th:attr="data-edit=${w.id}">Cancel</button>
+              </div>
+            </form>
+            </div>
+          </th:block>
+          </div>
+        </div>
+        <th:block th:if="${hasBranch and #lists.isEmpty(wings)}">
+          <div th:replace="~{components/exam-ui :: empty-state('No wing added yet.', 'bi-diagram-3')}"></div>
+        </th:block>
+      </div>
+    </div>
+  </div>
+
+  <script th:src="@{/js/exam-masters.js}"></script>
+  <script type="text/javascript" th:inline="javascript">
+    const flashSuccess = [[${success}]];
+    const flashError   = [[${error}]];
+    document.addEventListener('DOMContentLoaded', function () {
+      if (flashSuccess) showMsg("success", flashSuccess, "Success");
+      if (flashError)   showMsg("error", flashError, "Error");
+    });
+  </script>
+</section>
+</body>
+</html>

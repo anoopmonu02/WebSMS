@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sms="http://www.smsweb.com/thymeleaf"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title th:text="${report.title()}">Examination Report</title>
+</head>
+<body>
+<section>
+  <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
+  <link type="text/css" rel="stylesheet" th:href="@{/css/exam-setup.css}"/>
+  <link type="text/css" rel="stylesheet" th:href="@{/css/exam-list-table.css}"/>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-12">
+        <div class="page-header page-header-row">
+          <div>
+            <h1 class="page-header-title" th:text="${report.title()}">Report</h1>
+            <div class="page-header-subtitle" th:text="${report.subtitle()}"></div>
+          </div>
+        </div>
+
+        <div class="alert alert-warning" th:unless="${hasBranch}">Your login is not linked to a branch and session, so there is nothing to show here.</div>
+
+        <!--/* One card for every choice. The two forms stay separate: the first reloads the page, the second gets the report. */-->
+        <div class="xs-card xs-print-bar" th:if="${hasBranch}">
+          <form class="xs-bar-form" method="get" id="xsPicker">
+            <label class="xs-exam">Exam
+              <select class="form-select" name="exam" required>
+                <option value="">Select exam</option>
+                <option th:each="e : ${exams}" th:value="${e.id()}" th:text="${e.name()}" th:selected="${e.id() == examId}"></option>
+              </select>
+            </label>
+            <label>Medium
+              <select class="form-select" name="medium" required>
+                <option value="">Select medium</option>
+                <option th:each="m : ${mediums}" th:value="${m.id}" th:text="${m.mediumName}" th:selected="${m.id == mediumId}"></option>
+              </select>
+            </label>
+            <label th:if="${report.byGrade()}">Grade
+              <select class="form-select" name="grade" required>
+                <option value="">Select grade</option>
+                <option th:each="g : ${grades}" th:value="${g.id}" th:text="${g.gradeName}" th:selected="${g.id == gradeId}"></option>
+              </select>
+            </label>
+          </form>
+          <form class="xs-bar-form" method="get" target="_blank"
+                th:with="below=${report.path() != 'report-cards'}"
+                th:id="${below} ? 'rpForm' : 'printForm'"
+                th:action="@{'/exam/reports/' + ${report.path()} + '/print'}">
+            <input type="hidden" name="exam" th:value="${examId}">
+            <input type="hidden" name="medium" th:value="${mediumId}">
+            <input type="hidden" name="grade" th:if="${report.byGrade()}" th:value="${gradeId}">
+            <label th:if="${report.bySection()}">Section
+              <select class="form-select" name="section" th:disabled="${!chosen}">
+                <option value="">All sections</option>
+                <option th:each="s : ${sections}" th:value="${s}" th:text="${s}"></option>
+              </select>
+            </label>
+            <label th:if="${report.bySubject()}">Subject
+              <select class="form-select" name="subject" th:disabled="${!chosen}">
+                <option value="">All subjects</option>
+                <option th:each="s : ${subjects}" th:value="${s.id()}" th:text="${s.name()}"></option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary" th:if="${below}" th:disabled="${!chosen}"><i class="bi bi-search" aria-hidden="true"></i> Get Data</button>
+            <button type="submit" class="btn btn-primary" th:unless="${below}" th:disabled="${!chosen}"><i class="bi bi-printer" aria-hidden="true"></i> Open print view</button>
+          </form>
+        </div>
+        <div class="alert alert-info" th:if="${hasBranch and #lists.isEmpty(exams)}">No exam is added for this session yet. <a th:href="@{/admin/examinations-date}">Add it in Exam Details</a> first.</div>
+
+        <div class="alert alert-success" th:if="${saved}" th:text="${saved}"></div>
+        <div class="alert alert-danger" th:if="${failed}" th:text="${failed}"></div>
+
+        <form class="xs-card" method="post" th:if="${chosen and report.path() == 'timetable'}" th:action="@{/exam/reports/timetable/note}">
+          <input type="hidden" name="exam" th:value="${examId}">
+          <input type="hidden" name="medium" th:value="${mediumId}">
+          <label class="form-label fw-semibold" for="ttNote">Notes printed under the timetable</label>
+          <textarea class="form-control" id="ttNote" name="note" rows="6" maxlength="4000" lang="hi"
+                    placeholder="One note per line. They are numbered on the print." th:text="${note}"></textarea>
+          <div class="xs-note-foot">
+            <span class="text-muted small">Saved for this exam, for both mediums.</span>
+            <button type="submit" class="btn btn-outline-primary" sms:access="EXAM_REPORT_TIMETABLE:EDIT">Save notes</button>
+          </div>
+        </form>
+
+        <th:block th:if="${chosen}">
+          <div class="alert alert-warning d-none" id="rpMessage" role="status"></div>
+          <div class="xs-card d-none" id="rpData">
+            <div class="xs-card-head"><h2 id="rpDataTitle">Toppers</h2></div>
+            <div class="xs-card-body">
+              <div class="config-list-toolbar list-page-toolbar">
+                <div class="config-search-wrap"><i class="bi bi-search" aria-hidden="true"></i>
+                  <input type="text" class="form-control form-control-sm" id="rpSearch" placeholder="Search by name or roll no…" aria-label="Search the table"></div>
+                <div class="list-export-slot" id="rpExport"></div>
+              </div>
+              <div id="rpTableSlot"></div>
+              <div class="list-table-footer">
+                <div class="list-footer-left">
+                  <label class="list-length-label">Rows per page
+                    <select class="list-length-select" id="rpLength"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label>
+                  <span class="list-page-info" id="rpInfo"></span>
+                </div>
+                <div class="list-pagination" id="rpPages"></div>
+              </div>
+            </div>
+          </div>
+          <div class="xs-card d-none" id="rpPanel">
+            <div class="xs-card-head">
+              <h2>Preview</h2>
+              <button type="button" class="btn btn-success" id="rpPrint" disabled><i class="bi bi-printer" aria-hidden="true"></i> Print</button>
+            </div>
+            <iframe class="rp-frame" id="rpFrame" title="Preview of the print"></iframe>
+          </div>
+          <div class="alert alert-warning" th:if="${report.bySection() and #lists.isEmpty(sections)}">No roll numbers yet for this grade. <a th:href="@{/exam/rolls(exam=${examId},medium=${mediumId},grade=${gradeId})}">Give roll numbers</a> first.</div>
+          <div class="alert alert-warning" th:if="${report.bySubject() and #lists.isEmpty(subjects)}">This grade has no exam setup yet. <a th:href="@{/exam/setup(exam=${examId},medium=${mediumId},grade=${gradeId})}">Add it in Grade Exam Setup</a> first.</div>
+        </th:block>
+        <div class="alert alert-light border" th:if="${hasBranch and !chosen}"
+             th:text="${report.byGrade()} ? 'Choose an exam, medium and grade.' : 'Choose an exam and medium.'"></div>
+      </div>
+    </div>
+  </div>
+  <script th:src="@{/js/exam-ui.js}"></script>
+  <script th:src="@{/js/exam-list-table.js}"></script>
+  <script th:src="@{/js/exam-report-preview.js}"></script>
+</section>
+</body>
+</html>

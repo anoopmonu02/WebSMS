@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Marks Check List - ' + ${gradeName}">Marks Check List</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style th:if="${#lists.size(report.heads()) > 10}">@page { size: A4 landscape; margin: 8mm; }</style>
+  <style th:unless="${#lists.size(report.heads()) > 10}">@page { size: A4 portrait; margin: 8mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div><p th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · ' + ${examName} + ' · one table per section'"></p></div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet" th:each="s : ${report.sections()}" th:classappend="${#lists.size(report.heads()) > 10} ? 'landscape'">
+  <h1 th:text="${headerView.name()}"></h1>
+  <div class="meta">
+    <span th:text="'MARKS CHECK LIST · ' + ${examName} + ' ' + ${sessionName}"></span>
+    <span th:text="${gradeName} + ' - ' + ${s.section()} + ' · ' + ${mediumName} + ' medium'"></span>
+  </div>
+  <table class="grid chk">
+    <thead>
+    <!--/* In the table head so it repeats on every printed page. */-->
+    <tr class="chk-by"><td th:colspan="${#lists.size(report.heads()) + 2}">Checked by (Teacher's name): <span></span></td></tr>
+    <tr>
+      <th>Roll No</th><th>Class</th>
+      <th th:each="h : ${report.heads()}"><span th:text="${#strings.toUpperCase(h.title())}"></span><small th:text="${h.max()}"></small></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="l : ${s.lines()}">
+      <td><b th:text="${l.rollNo()}"></b></td>
+      <td th:text="${grade}"></td>
+      <td th:each="c : ${l.cells()}" th:classappend="${c.low()} ? 'chk-low'" th:text="${c.value()}"></td>
+    </tr>
+    </tbody>
+  </table>
+  <div class="chk-note">Red shade: below pass marks or absent. Blank: not entered.
+    <span th:if="${!#lists.isEmpty(report.pending())}" th:text="'Not submitted yet: ' + ${#strings.listJoin(report.pending(), ', ')} + '.'"></span>
+  </div>
+</div>
+</body>
+</html>

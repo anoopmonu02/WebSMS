@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Roll List - ' + ${gradeName} + ' - ' + ${examName}">Roll List</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <style>
+    body { font-family: system-ui, sans-serif; color: #111; background: #fff; margin: 24px; }
+    h1 { font-size: 16px; text-align: center; margin: 12px 0 4px; }
+    .meta { text-align: center; font-size: 13px; margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #444; padding: 4px 8px; text-align: left; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+    .d-none { display: none !important; }
+    .bar { text-align: right; margin-bottom: 10px; }
+    .bar button { padding: 6px 18px; font-size: 14px; cursor: pointer; }
+    @page { size: A4; margin: 12mm; }
+    @media print { body { margin: 0; } .bar { display: none; } }
+  </style>
+</head>
+<body>
+<div class="bar"><button type="button" onclick="window.print()">Print</button></div>
+<div th:replace="~{components/print-header :: header(${headerView})}"></div>
+<h1 th:text="'Roll List - ' + ${examName} + ' (' + ${sessionName} + ')'"></h1>
+<div class="meta" th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · ' + (${#strings.isEmpty(section)} ? '' : 'Section ' + ${section} + ' · ') + ${#lists.size(rows)} + ' students'"></div>
+<table>
+  <thead><tr><th>Roll No.</th><th>Section</th><th>S.R. No.</th><th>Student</th><th>Father</th></tr></thead>
+  <tbody>
+  <tr th:each="r : ${rows}">
+    <td th:text="${r.rollNo()}"></td><td th:text="${r.section()}"></td><td th:text="${r.srNo()}"></td>
+    <td th:text="${r.name()}"></td><td th:text="${r.fatherName()}"></td>
+  </tr>
+  <tr th:if="${#lists.isEmpty(rows)}"><td colspan="5">No roll numbers yet.</td></tr>
+  </tbody>
+</table>
+</body>
+</html>

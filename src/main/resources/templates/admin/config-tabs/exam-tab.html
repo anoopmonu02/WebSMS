@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Examination tab of App Config (per branch). Included by admin/appConfig.html. -->
+<div th:fragment="pane" id="pane-examination" class="config-pane d-none">
+  <div th:if="${!discountSchoolAvailable}" class="alert alert-warning small">
+    No school is linked to your login, so these per-branch settings aren't available here.
+  </div>
+  <form id="examSettingsForm" th:if="${discountSchoolAvailable}" th:action="@{/admin/app-config/examination}" method="post" novalidate>
+      <div class="card config-card mb-3" style="height:auto">
+        <div class="card-header py-3"><i class="bi bi-printer me-2 text-primary"></i>Printing</div>
+        <div class="card-body"><div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ex_deskSlipsPerPage">Desk slips per page</label>
+          <select class="form-select" id="ex_deskSlipsPerPage" name="deskSlipsPerPage">
+              <option value="4" th:selected="${examSettings.deskSlipsPerPage == '4'}">4</option>
+              <option value="6" th:selected="${examSettings.deskSlipsPerPage == '6'}">6</option>
+              <option value="8" th:selected="${examSettings.deskSlipsPerPage == '8'}">8</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ex_admitPerPage">Admit cards per page</label>
+          <select class="form-select" id="ex_admitPerPage" name="admitPerPage">
+              <option value="2" th:selected="${examSettings.admitPerPage == '2'}">2</option>
+              <option value="4" th:selected="${examSettings.admitPerPage == '4'}">4</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ex_rollWordsLang">Roll number in words</label>
+          <select class="form-select" id="ex_rollWordsLang" name="rollWordsLang">
+              <option value="HI" th:selected="${examSettings.rollWordsLang == 'HI'}">Hindi</option>
+              <option value="EN" th:selected="${examSettings.rollWordsLang == 'EN'}">English</option>
+          </select>
+        </div>
+        <div class="col-md-12">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="ex_admitShowDates" name="admitShowDates" value="true" th:checked="${examSettings.admitShowDates}">
+            <label class="form-check-label" for="ex_admitShowDates">Show paper date and time on the admit card</label>
+          </div>
+        </div>
+        </div></div>
+      </div>
+      <div class="card config-card mb-3" style="height:auto">
+        <div class="card-header py-3"><i class="bi bi-pen me-2 text-primary"></i>Signatures</div>
+        <div class="card-body"><div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label fw-semibold" for="ex_sign0">Signature 1</label>
+          <input class="form-control" id="ex_sign0" name="signLabels" maxlength="50" th:value="${#lists.size(examSettings.signLabels) > 0 ? examSettings.signLabels[0] : ''}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold" for="ex_sign1">Signature 2</label>
+          <input class="form-control" id="ex_sign1" name="signLabels" maxlength="50" th:value="${#lists.size(examSettings.signLabels) > 1 ? examSettings.signLabels[1] : ''}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold" for="ex_sign2">Signature 3</label>
+          <input class="form-control" id="ex_sign2" name="signLabels" maxlength="50" th:value="${#lists.size(examSettings.signLabels) > 2 ? examSettings.signLabels[2] : ''}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold" for="ex_sign3">Signature 4</label>
+          <input class="form-control" id="ex_sign3" name="signLabels" maxlength="50" th:value="${#lists.size(examSettings.signLabels) > 3 ? examSettings.signLabels[3] : ''}">
+        </div>
+        <div class="col-md-12">
+          <div class="form-text">Leave a signature box blank to print fewer signatures. The principal stamp is uploaded on the School Profile tab.</div>
+        </div>
+        </div></div>
+      </div>
+      <div class="card config-card mb-3" style="height:auto">
+        <div class="card-header py-3"><i class="bi bi-calendar-check me-2 text-primary"></i>Attendance on report card</div>
+        <div class="card-body"><div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ex_attendanceMode">Show attendance as</label>
+          <select class="form-select" id="ex_attendanceMode" name="attendanceMode">
+              <option value="PERCENT" th:selected="${examSettings.attendanceMode != 'NONE'}">Percentage</option>
+              <option value="NONE" th:selected="${examSettings.attendanceMode == 'NONE'}">Do not show</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ex_attendanceFrom">From month</label>
+          <select class="form-select" id="ex_attendanceFrom" name="attendanceFrom">
+            <option value="">Automatic</option>
+            <option th:each="m : ${examMonths}" th:value="${m}" th:text="${#strings.capitalize(#strings.toLowerCase(m))}" th:selected="${m == examSettings.attendanceFrom}">Month</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ex_attendanceTo">To month</label>
+          <select class="form-select" id="ex_attendanceTo" name="attendanceTo">
+            <option value="">Automatic</option>
+            <option th:each="m : ${examMonths}" th:value="${m}" th:text="${#strings.capitalize(#strings.toLowerCase(m))}" th:selected="${m == examSettings.attendanceTo}">Month</option>
+          </select>
+        </div>
+        <div class="col-12"><div class="form-text">Automatic counts from the start of the session to the exam month.</div></div>
+        </div></div>
+      </div>
+      <div class="card config-card mb-3" style="height:auto">
+        <div class="card-header py-3"><i class="bi bi-sliders me-2 text-primary"></i>Defaults and labels</div>
+        <div class="card-body"><div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ex_rankTopN">Give ranks up to</label>
+          <input type="number" class="form-control" id="ex_rankTopN" name="rankTopN" min="0" max="1000" step="1" th:value="${examSettings.rankTopN}">
+          <div class="form-text">Used as the starting value for a new grade setup.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ex_passPercent">Pass percent</label>
+          <input type="number" class="form-control" id="ex_passPercent" name="passPercent" min="0" max="100" step="0.01" th:value="${examSettings.passPercent}">
+          <div class="form-text">Suggests pass marks when maximum marks are typed.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ex_localLabel">Label for the local-language name</label>
+          <input class="form-control" id="ex_localLabel" name="localLabel" maxlength="50" th:value="${examSettings.localLabel}">
+        </div>
+        </div></div>
+      </div>
+      <div class="card config-card mb-3" style="height:auto">
+        <div class="card-header py-3"><i class="bi bi-card-text me-2 text-primary"></i>Printed notes</div>
+        <div class="card-body"><div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="ex_marksheetNote">Marksheet note</label>
+          <textarea class="form-control" id="ex_marksheetNote" name="marksheetNote" rows="5" maxlength="4000" th:text="${examSettings.marksheetNote}"></textarea>
+          <div class="form-text">Printed on every marksheet. Leave blank for none.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="ex_admitCardNote">Admit card note</label>
+          <textarea class="form-control" id="ex_admitCardNote" name="admitCardNote" rows="5" maxlength="4000" th:text="${examSettings.admitCardNote}"></textarea>
+          <div class="form-text">Printed on every admit card. Leave blank for none.</div>
+        </div>
+        </div></div>
+      </div>
+    <div class="config-card-foot mb-4">
+      <span class="char-count">Applies to <strong th:text="${discountSchoolName}">School</strong> only</span>
+      <button type="submit" class="btn btn-primary" id="exSaveBtn">
+        <span class="spinner-border spinner-border-sm me-1 save-spinner" id="exSpinner" role="status"></span>
+        <i class="bi bi-check-lg me-1"></i>Save examination settings
+      </button>
+    </div>
+  </form>
+
+  <script type="text/javascript" th:inline="none">
+  document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('examSettingsForm');
+    if (!form) { return; }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('exSaveBtn'), spinner = document.getElementById('exSpinner');
+      btn.disabled = true; spinner.style.display = 'inline-block';
+      $.ajax({
+        url: form.getAttribute('action'), type: 'POST', data: $(form).serialize(),
+        success: function (resp) { toastr.success(resp.message, 'Saved'); },
+        error: function (xhr) {
+          toastr.error((xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : 'Could not save — please try again.', 'Error');
+        },
+        complete: function () { btn.disabled = false; spinner.style.display = 'none'; }
+      });
+    });
+  });
+  </script>
+</div>
+</body>
+</html>

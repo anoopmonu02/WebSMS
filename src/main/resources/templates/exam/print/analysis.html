@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Result Analysis - ' + ${gradeName}">Result Analysis</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style>@page { size: A4 portrait; margin: 10mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div>
+    <p th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · ' + ${examName}"></p>
+    <p class="warn" th:each="w : ${report.warnings()}" th:text="${w}"></p>
+  </div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet an">
+  <h1 th:text="${headerView.name()}"></h1>
+  <div class="meta">
+    <span th:text="'RESULT ANALYSIS · ' + ${examName} + ' ' + ${sessionName}"></span>
+    <span th:text="${gradeName} + ' · ' + ${mediumName} + ' medium'"></span>
+  </div>
+
+  <h2>Pass and fail</h2>
+  <table class="grid">
+    <thead><tr><th class="an-name">Section</th><th>Students</th><th>Appeared</th><th>Passed</th><th>Failed</th><th>Absent</th><th>Pass %</th></tr></thead>
+    <tbody>
+    <tr th:each="c : ${report.sections()}">
+      <td class="an-name" th:text="${c.name()}"></td><td th:text="${c.students()}"></td><td th:text="${c.appeared()}"></td>
+      <td th:text="${c.passed()}"></td><td th:text="${c.failed()}"></td><td th:text="${c.absent()}"></td><td th:text="${c.percent()}"></td>
+    </tr>
+    <tr class="rc-total" th:with="c=${report.grade()}">
+      <td class="an-name" th:text="${c.name()}"></td><td th:text="${c.students()}"></td><td th:text="${c.appeared()}"></td>
+      <td th:text="${c.passed()}"></td><td th:text="${c.failed()}"></td><td th:text="${c.absent()}"></td><td th:text="${c.percent()}"></td>
+    </tr>
+    </tbody>
+  </table>
+  <div class="tab-note">Pass % is out of the students who appeared.</div>
+
+  <th:block th:if="${!#lists.isEmpty(report.subjects())}">
+    <h2>Subject-wise</h2>
+    <table class="grid">
+      <thead><tr><th class="an-name">Subject</th><th>Max.</th><th>Appeared</th><th>Passed</th><th>Failed</th><th>Pass %</th><th>Highest</th><th>Average</th></tr></thead>
+      <tbody>
+      <tr th:each="s : ${report.subjects()}">
+        <td class="an-name" th:text="${s.name()}"></td><td th:text="${s.max()}"></td><td th:text="${s.appeared()}"></td>
+        <td th:text="${s.passed()}"></td><td th:text="${s.failed()}"></td><td th:text="${s.percent()}"></td>
+        <td th:text="${s.highest()}"></td><td th:text="${s.average()}"></td>
+      </tr>
+      </tbody>
+    </table>
+  </th:block>
+
+  <th:block th:if="${!#lists.isEmpty(report.divisions())}">
+    <h2>Divisions</h2>
+    <table class="grid">
+      <thead><tr><th class="an-name">Division</th><th th:each="n : ${report.sectionNames()}" th:text="'Section ' + ${n}"></th><th>Total</th></tr></thead>
+      <tbody>
+      <tr th:each="d : ${report.divisions()}">
+        <td class="an-name" th:text="${d.label()}"></td><td th:each="n : ${d.counts()}" th:text="${n}"></td><td th:text="${d.total()}"></td>
+      </tr>
+      </tbody>
+    </table>
+  </th:block>
+
+  <th:block th:if="${!#lists.isEmpty(report.gradeSubjects()) and !#lists.isEmpty(report.gradeLabels())}">
+    <h2>Graded subjects</h2>
+    <table class="grid">
+      <thead><tr><th class="an-name">Subject</th><th th:each="g : ${report.gradeLabels()}" th:text="${g}"></th><th>Total</th></tr></thead>
+      <tbody>
+      <tr th:each="s : ${report.gradeSubjects()}">
+        <td class="an-name" th:text="${s.label()}"></td><td th:each="n : ${s.counts()}" th:text="${n}"></td><td th:text="${s.total()}"></td>
+      </tr>
+      </tbody>
+    </table>
+  </th:block>
+
+  <div class="an-toppers">
+  <h2>Toppers</h2>
+  <p class="tab-note" th:if="${#lists.isEmpty(report.toppers())}">No rank is given. Set "rank top N" in Grade Exam Setup and process the results again.</p>
+  <table class="grid" id="toppers" th:if="${!#lists.isEmpty(report.toppers())}">
+    <thead><tr><th>Rank</th><th>Roll No</th><th class="an-name">Student's Name</th><th class="an-name">Father's Name</th><th>Section</th><th th:text="'Total / ' + ${report.max()}"></th><th>%</th></tr></thead>
+    <tbody>
+    <tr th:each="t : ${report.toppers()}">
+      <td th:text="${t.rank()}"></td><td th:text="${t.rollNo()}"></td><td class="an-name" th:text="${#strings.toUpperCase(t.name())}"></td>
+      <td class="an-name" th:text="${#strings.toUpperCase(t.fatherName())}"></td><td th:text="${t.section()}"></td><td th:text="${t.total()}"></td><td th:text="${t.percent()}"></td>
+    </tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+<!--/* The toppers again, for the data table of the selection page. Never shown here. */-->
+<table id="toppersData" hidden th:if="${!#lists.isEmpty(report.toppers())}" th:attr="data-photos=@{/student/images/}">
+  <thead>
+  <tr><th>Rank</th><th>Roll No</th><th>Student Name</th><th>Father Name</th><th>Section</th><th th:text="'Total (' + ${report.max()} + ')'"></th><th>%</th></tr>
+  </thead>
+  <tbody>
+  <tr th:each="t : ${report.toppers()}">
+    <td th:text="${t.rank()}"></td>
+    <td th:text="${t.rollNo()}"></td>
+    <!--/* The father's name shows under the student's; its own column is hidden on screen and kept for export. */-->
+    <td><div class="list-cell"><span class="list-avatar" aria-hidden="true" th:attr="data-photo=${t.photo()}"></span><span><span class="list-name-text" th:text="${#strings.toUpperCase(t.name())}"></span><small th:text="${#strings.toUpperCase(t.fatherName())}"></small></span></div></td>
+    <td th:text="${#strings.toUpperCase(t.fatherName())}"></td>
+    <td th:text="${t.section()}"></td>
+    <td th:text="${t.total()}"></td>
+    <td th:text="${t.percent()}"></td>
+  </tr>
+  </tbody>
+</table>
+</body>
+</html>

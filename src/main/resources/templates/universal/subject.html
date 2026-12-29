@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sms="http://www.smsweb.com/thymeleaf"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title>Subjects</title>
+</head>
+<body>
+<section>
+  <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-md-10 offset-md-1">
+        <div class="page-header page-header-row">
+          <h1 class="page-header-title">Subjects
+            <span class="header-count-badge" th:text="${#lists.size(subjects)}">0</span>
+          </h1>
+          <div class="page-header-actions">
+            <button sms:access="GLOBAL_SUBJECT:CREATE" type="button" class="btn-cta" data-toggle-add>
+              <i class="bi bi-plus-lg"></i> Add
+            </button>
+          </div>
+        </div>
+
+        <div class="inline-panel" id="addPanel" sms:access="GLOBAL_SUBJECT:CREATE">
+          <div class="inline-panel-body">
+            <div class="inline-panel-icon"><i class="bi bi-book"></i></div>
+            <form th:action="@{/universal/subject}" method="post" class="inline-panel-form two-field">
+              <input type="text" class="form-control form-control-sm" name="subjectName" placeholder="Subject name, e.g. Hindi" autocomplete="off" required maxlength="100">
+              <input type="text" class="form-control form-control-sm" name="shortName" placeholder="Short name" autocomplete="off" maxlength="20">
+              <input type="text" class="form-control form-control-sm" name="localName" placeholder="Local name (optional)" autocomplete="off" maxlength="100">
+              <select class="form-select form-select-sm w-auto" name="resultType" aria-label="Result type">
+                <option value="MARKS">Marks</option>
+                <option value="GRADE">Grade</option>
+              </select>
+              <label class="small d-flex align-items-center gap-1">Order
+                <input type="number" class="form-control form-control-sm" name="sortOrder" value="0" style="min-width:80px;max-width:80px" min="0" max="9999"></label>
+              <div class="inline-panel-actions">
+                <button type="submit" class="btn-accent-solid"><i class="bi bi-check2"></i> Save</button>
+                <button type="button" class="btn-accent-ghost" data-toggle-add>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="config-list-card" th:unless="${#lists.isEmpty(subjects)}">
+          <div class="config-list-toolbar">
+            <div class="config-search-wrap">
+              <i class="bi bi-search"></i>
+              <input type="text" class="form-control form-control-sm" data-search="masterList" placeholder="Search subjects...">
+            </div>
+          </div>
+          <div id="masterList">
+          <th:block th:each="s : ${subjects}">
+            <div class="config-row row-view" th:attr="data-name=${#strings.toLowerCase(s.subjectName)}">
+              <div class="config-row-icon"><i class="bi bi-book"></i></div>
+              <div class="config-row-text">
+                <div class="config-row-name">
+                  <span th:text="${s.subjectName}"></span>
+                  <span class="text-muted ms-2" th:if="${s.localName != null}" th:text="${s.localName}"></span>
+                  <span class="badge text-bg-light ms-2" th:text="${s.resultType.name() == 'MARKS'} ? 'Marks' : 'Grade'"></span>
+                  <span class="badge text-bg-secondary ms-2" th:unless="${s.active}">Inactive</span>
+                </div>
+                <div class="config-row-meta" th:if="${s.shortName != null}" th:text="${s.shortName}"></div>
+              </div>
+              <div class="config-row-actions">
+                <button sms:access="GLOBAL_SUBJECT:EDIT" type="button" class="config-icon-btn" title="Edit" th:attr="data-edit=${s.id}">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <form sms:access="GLOBAL_SUBJECT:DELETE" th:action="@{/universal/subject/delete/{id}(id=${s.id})}" method="post" style="display:contents;"
+                      th:attr="data-confirm=|Delete ${s.subjectName}? This cannot be undone.|">
+                  <button type="submit" class="config-icon-btn danger" title="Delete"><i class="bi bi-trash3"></i></button>
+                </form>
+              </div>
+            </div>
+            <div sms:access="GLOBAL_SUBJECT:EDIT" th:id="'edit-row-' + ${s.id}" class="config-row row-edit d-none">
+              <div class="config-row-icon"><i class="bi bi-pencil"></i></div>
+              <form th:action="@{/universal/subject/{id}(id=${s.id})}" method="post" class="inline-panel-form two-field">
+              <input type="text" class="form-control form-control-sm" name="subjectName" th:value="${s.subjectName}" placeholder="Subject name, e.g. Hindi" autocomplete="off" required maxlength="100">
+              <input type="text" class="form-control form-control-sm" name="shortName" th:value="${s.shortName}" placeholder="Short name" autocomplete="off" maxlength="20">
+              <input type="text" class="form-control form-control-sm" name="localName" th:value="${s.localName}" placeholder="Local name (optional)" autocomplete="off" maxlength="100">
+              <select class="form-select form-select-sm w-auto" name="resultType" aria-label="Result type">
+                <option value="MARKS" th:selected="${s.resultType.name() == 'MARKS'}">Marks</option>
+                <option value="GRADE" th:selected="${s.resultType.name() == 'GRADE'}">Grade</option>
+              </select>
+              <label class="small d-flex align-items-center gap-1">Order
+                <input type="number" class="form-control form-control-sm" name="sortOrder" th:value="${s.sortOrder}" style="min-width:80px;max-width:80px" min="0" max="9999"></label>
+              <label class="small d-flex align-items-center gap-1"><input type="checkbox" name="active" value="true" th:checked="${s.active}"> Active</label>
+              <div class="inline-panel-actions">
+                <button type="submit" class="btn-accent-solid"><i class="bi bi-check2"></i> Save</button>
+                <button type="button" class="btn-accent-ghost" th:attr="data-edit=${s.id}">Cancel</button>
+              </div>
+              </form>
+            </div>
+          </th:block>
+          </div>
+        </div>
+        <th:block th:if="${#lists.isEmpty(subjects)}">
+          <div th:replace="~{components/exam-ui :: empty-state('Nothing added yet.', 'bi-book')}"></div>
+        </th:block>
+      </div>
+    </div>
+  </div>
+
+  <script th:src="@{/js/exam-masters.js}"></script>
+  <script type="text/javascript" th:inline="javascript">
+    const flashSuccess = [[${success}]];
+    const flashError   = [[${error}]];
+    document.addEventListener('DOMContentLoaded', function () {
+      if (flashSuccess) showMsg("success", flashSuccess, "Success");
+      if (flashError)   showMsg("error", flashError, "Error");
+    });
+  </script>
+</section>
+</body>
+</html>

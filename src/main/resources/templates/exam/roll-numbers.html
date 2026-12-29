@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sms="http://www.smsweb.com/thymeleaf"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title>Roll Numbers & Eligibility</title>
+</head>
+<body>
+<section>
+  <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
+  <link type="text/css" rel="stylesheet" th:href="@{/css/exam-setup.css}"/>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-12">
+        <div class="page-header page-header-row">
+          <div>
+            <h1 class="page-header-title">Roll Numbers &amp; Eligibility</h1>
+            <div class="page-header-subtitle">Exam roll numbers of one grade, and who may sit the exam.</div>
+          </div>
+        </div>
+
+        <div class="alert alert-warning" th:unless="${hasBranch}">Your login is not linked to a branch and session, so there is nothing to show here.</div>
+
+        <form class="xs-picker" method="get" th:if="${hasBranch}" id="xsPicker">
+          <label>Exam
+            <select class="form-select" name="exam" required>
+              <option value="">Select exam</option>
+              <option th:each="e : ${exams}" th:value="${e.id()}" th:text="${e.name()}" th:selected="${e.id() == examId}"></option>
+            </select>
+          </label>
+          <label>Medium
+            <select class="form-select" name="medium" required>
+              <option value="">Select medium</option>
+              <option th:each="m : ${mediums}" th:value="${m.id}" th:text="${m.mediumName}" th:selected="${m.id == mediumId}"></option>
+            </select>
+          </label>
+          <label>Grade
+            <select class="form-select" name="grade" required>
+              <option value="">Select grade</option>
+              <option th:each="g : ${grades}" th:value="${g.id}" th:text="${g.gradeName}" th:selected="${g.id == gradeId}"></option>
+            </select>
+          </label>
+        </form>
+        <div class="alert alert-info" th:if="${hasBranch and #lists.isEmpty(exams)}">No exam is added for this session yet. <a th:href="@{/admin/examinations-date}">Add it in Exam Details</a> first.</div>
+
+        <div th:if="${hasBranch and examId != null and gradeId != null and mediumId != null}">
+          <div id="rnApp" class="xs-app" th:attr="data-exam=${examId},data-grade=${gradeId},data-medium=${mediumId},data-base=@{/exam/rolls},data-photos=@{/student/images/}">
+            <div class="xs-loading"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
+          </div>
+          <div class="d-none" id="xsAccess"><span sms:access="EXAM_ROLL_NUMBERS:EDIT" data-can="edit"></span></div>
+        </div>
+        <div class="alert alert-light border" th:if="${hasBranch and (examId == null or gradeId == null or mediumId == null)}">Choose an exam, medium and grade to see its roll numbers.</div>
+      </div>
+    </div>
+  </div>
+  <script th:src="@{/js/exam-ui.js}"></script>
+  <script th:src="@{/js/exam-rolls.js}"></script>
+</section>
+</body>
+</html>

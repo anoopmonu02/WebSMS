@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Report Cards - ' + ${gradeName}">Report Cards</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style>@page { size: A4 portrait; margin: 10mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div>
+    <p th:text="${#lists.size(report.cards())} + ' report cards · ' + ${gradeName} + ' · ' + ${mediumName} + ' medium · one page each'"></p>
+    <p class="warn" th:each="w : ${report.warnings()}" th:text="${w}"></p>
+  </div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet rc" th:each="c : ${report.cards()}">
+  <div class="rc-frame">
+    <div class="rc-head">
+      <img th:if="${headerView.hasLogo()}" th:src="@{/exam/print-logo}" alt="">
+      <div>
+        <div class="rc-title">REPORT CARD</div>
+        <div class="rc-exam" th:text="${examName} + ' · Session ' + ${cardSession}"></div>
+        <div class="rc-school" th:text="${headerView.name()}"></div>
+        <div th:if="${!#strings.isEmpty(headerView.subLine())}" th:text="${headerView.subLine()}"></div>
+        <div th:if="${!#strings.isEmpty(headerView.address())}" th:text="${headerView.address()}"></div>
+      </div>
+      <span class="rc-space" th:if="${headerView.hasLogo()}"></span>
+    </div>
+
+    <table class="rc-box rc-student">
+      <tr><th>Scholar's Name</th><th>Father's Name</th><th>Grade &amp; Sec.</th><th>S.R. No.</th><th>Roll No.</th></tr>
+      <tr>
+        <td class="rc-name" th:text="${#strings.toUpperCase(c.name())}"></td>
+        <td class="rc-name" th:text="${#strings.toUpperCase(c.fatherName())}"></td>
+        <td th:text="${grade} + ' - ' + ${c.section()}"></td>
+        <td th:text="${c.srNo()}"></td>
+        <td th:text="${c.rollNo()}"></td>
+      </tr>
+    </table>
+
+    <div class="rc-body">
+      <div class="rc-left">
+        <table class="rc-box rc-marks" th:classappend="${#lists.size(c.lines()) > 8} ? 'rc-many' : ''">
+          <tr class="rc-subjects">
+            <th class="rc-label">Subjects</th>
+            <th th:each="l : ${c.lines()}"><span th:text="${#strings.toUpperCase(l.subject())} + (${l.counted()} ? '' : ' *')"></span></th>
+          </tr>
+          <tr>
+            <th class="rc-label">Maximum Marks</th>
+            <td th:each="l : ${c.lines()}" th:text="${l.max()}"></td>
+          </tr>
+          <tr th:each="p, row : ${report.papers()}">
+            <th class="rc-label" th:text="${p}"></th>
+            <td th:each="l : ${c.lines()}" th:text="${l.papers()[row.index]}"></td>
+          </tr>
+          <tr class="rc-total">
+            <th class="rc-label">Total</th>
+            <td th:each="l : ${c.lines()}" th:classappend="${l.failed()} ? 'rc-fail' : ''" th:text="${l.obtained()} + (${l.failed()} ? ' F' : '')"></td>
+          </tr>
+        </table>
+        <div class="rc-small" th:if="${report.someNotCounted()}">* Not added to the total.</div>
+
+      </div>
+
+      <!--/* The last rows on the right are level with the marks rows; the rest share the height of the subject row. */-->
+      <div class="rc-side" th:with="attendanceRow=${c.attendance() != null},
+           rows=${5 + (showRank ? 1 : 0) + (c.attendance() != null ? 1 : 0)}, level=${#lists.size(report.papers()) + 2}">
+        <table class="rc-box rc-result" th:classappend="'rc-top-' + ${rows - level > 1 ? rows - level : 1}">
+          <tr><th>Obtained Marks</th><td th:text="${c.total()} + ' / ' + ${c.maxTotal()}"></td></tr>
+          <tr><th>Result</th><td th:text="${c.result()}"></td></tr>
+          <tr><th>Percentage</th><td th:text="${c.percent()} + '%'"></td></tr>
+          <tr><th>Division</th><td th:text="${c.division() != null} ? ${c.division()} : '-'"></td></tr>
+          <tr th:if="${showRank}"><th>Rank</th><td th:text="${c.rankText()}"></td></tr>
+          <tr th:if="${attendanceRow}"><th>Attendance</th><td th:text="${#strings.isEmpty(c.attendance().percent()) ? '-' : c.attendance().percent()}"></td></tr>
+          <tr><th>Date</th><td th:text="${resultDate != null} ? ${#temporals.format(resultDate, 'dd-MM-yyyy')} : '-'"></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <table class="rc-box rc-grades" th:if="${!#lists.isEmpty(c.grades())}">
+      <tr><th class="rc-label">Graded Subject</th><th th:each="g : ${c.grades()}" th:text="${g.subject()}"></th></tr>
+      <tr><th class="rc-label">Grade</th><td th:each="g : ${c.grades()}" th:text="${g.grade()}"></td></tr>
+    </table>
+
+    <table class="rc-box rc-signs">
+      <tr>
+        <td th:each="label, box : ${signLabels}">
+          <img class="rc-stamp" th:if="${box.index == stampAt}" th:src="@{/exam/print-stamp}" alt=""><span th:text="${label}"></span>
+        </td>
+      </tr>
+      <tr class="rc-mobile">
+        <td th:attr="colspan=${#lists.size(signLabels)}">Mobile No.</td>
+      </tr>
+    </table>
+
+    <div class="rc-note" th:if="${!#strings.isEmpty(note)}" th:text="${note}"></div>
+  </div>
+</div>
+</body>
+</html>

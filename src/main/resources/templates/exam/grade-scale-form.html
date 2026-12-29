@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sms="http://www.smsweb.com/thymeleaf"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title>Grade & Division Scale</title>
+</head>
+<body>
+<section>
+  <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-12">
+        <div class="page-header page-header-row">
+          <h1 class="page-header-title" th:text="${scaleId == null} ? 'Add Scale' : 'Edit Scale'">Scale</h1>
+        </div>
+
+        <form th:action="${scaleId == null} ? @{/exam/scale} : @{/exam/scale/{id}(id=${scaleId})}" th:object="${form}" method="post">
+          <div class="config-list-card p-3">
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label" for="scaleName">Scale name</label>
+                <input type="text" class="form-control form-control-sm" id="scaleName" th:field="*{scaleName}" required maxlength="100"
+                       placeholder="e.g. Primary Grades">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label" for="scaleType">Type</label>
+                <select class="form-select form-select-sm" id="scaleType" th:field="*{scaleType}">
+                  <option value="GRADE">Grade (A1, A2 ...)</option>
+                  <option value="DIVISION">Division (I, II, III)</option>
+                </select>
+              </div>
+              <div class="col-md-3 d-flex align-items-end">
+                <label class="d-flex align-items-center gap-2"><input type="checkbox" th:field="*{active}"> Active</label>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-sm align-middle">
+                <thead>
+                  <tr><th>Grade / Division</th><th>Local name</th><th>From %</th><th>To %</th><th>Remark</th><th></th></tr>
+                </thead>
+                <tbody id="bandRows">
+                  <tr class="band-row" th:each="band, it : *{bands}">
+                    <td><input type="text" class="form-control form-control-sm" th:field="*{bands[__${it.index}__].gradeLabel}" maxlength="20" placeholder="A1"></td>
+                    <td><input type="text" class="form-control form-control-sm" th:field="*{bands[__${it.index}__].localLabel}" maxlength="50"></td>
+                    <td><input type="number" class="form-control form-control-sm band-min" th:field="*{bands[__${it.index}__].minPercent}" min="0" max="100" step="0.01"></td>
+                    <td><input type="number" class="form-control form-control-sm band-max" th:field="*{bands[__${it.index}__].maxPercent}" min="0" max="100" step="0.01"></td>
+                    <td><input type="text" class="form-control form-control-sm" th:field="*{bands[__${it.index}__].remark}" maxlength="100"></td>
+                    <td><button type="button" class="config-icon-btn danger band-remove" title="Remove row"><i class="bi bi-x-lg"></i></button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <button type="button" class="btn-accent-ghost" id="addBand"><i class="bi bi-plus-lg"></i> Add row</button>
+              <span class="small text-danger" id="bandHint" role="status"></span>
+              <div class="d-flex gap-2">
+                <a th:href="@{/exam/scale}" class="btn-accent-ghost">Cancel</a>
+                <button type="submit" class="btn-accent-solid"><i class="bi bi-check2"></i> Save</button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <template id="bandTemplate">
+          <table><tbody>
+            <tr class="band-row">
+              <td><input type="text" class="form-control form-control-sm" data-field="gradeLabel" maxlength="20"></td>
+              <td><input type="text" class="form-control form-control-sm" data-field="localLabel" maxlength="50"></td>
+              <td><input type="number" class="form-control form-control-sm band-min" data-field="minPercent" min="0" max="100" step="0.01"></td>
+              <td><input type="number" class="form-control form-control-sm band-max" data-field="maxPercent" min="0" max="100" step="0.01"></td>
+              <td><input type="text" class="form-control form-control-sm" data-field="remark" maxlength="100"></td>
+              <td><button type="button" class="config-icon-btn danger band-remove" title="Remove row"><i class="bi bi-x-lg"></i></button></td>
+            </tr>
+          </tbody></table>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <script th:src="@{/js/exam-masters.js}"></script>
+  <script th:src="@{/js/exam-scale.js}"></script>
+  <script type="text/javascript" th:inline="javascript">
+    const flashSuccess = [[${success}]];
+    const flashError   = [[${error}]];
+    document.addEventListener('DOMContentLoaded', function () {
+      if (flashSuccess) showMsg("success", flashSuccess, "Success");
+      if (flashError)   showMsg("error", flashError, "Error");
+    });
+  </script>
+</section>
+</body>
+</html>

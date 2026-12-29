@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Award Blank - ' + ${gradeName}">Award Blank</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style>@page { size: A4 portrait; margin: 8mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div>
+    <p th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · ' + ${examName}"></p>
+    <p class="warn" th:if="${#lists.isEmpty(award.blanks()) and #lists.isEmpty(award.itemSheets())}">Nothing to print: give roll numbers first.</p>
+    <p class="warn" th:if="${!#lists.isEmpty(award.incomplete())}" th:text="'Optional subject not chosen, so missing from those sheets: ' + ${#strings.listJoin(award.incomplete(), ', ')}"></p>
+  </div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+
+<div class="sheet" th:each="b : ${award.blanks()}">
+  <div class="award-head">
+    <span th:text="${examName} + ' ' + ${sessionName}"></span>
+    <span th:text="'AWARD BLANK (SUBJECT): ' + ${#strings.toUpperCase(b.subject())}"></span>
+    <span th:text="${gradeName}"></span>
+  </div>
+  <div class="award-columns">
+    <table class="grid award" th:each="column : ${b.columns()}">
+      <thead><tr><th>Serial</th><th>Roll No</th><th th:text="${b.markLabel()}"></th><th>Correction Marks<br>With Sign</th></tr></thead>
+      <tbody>
+      <tr th:each="line : ${column}">
+        <td th:text="${line.serial()}"></td><td><b th:text="${line.rollNo()}"></b></td><td></td><td></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="page-no" th:text="'Page ' + ${b.page()} + ' of ' + ${b.pages()}"></div>
+</div>
+
+<div class="sheet" th:each="s : ${award.itemSheets()}">
+  <h1 th:text="${headerView.name()}"></h1>
+  <div class="meta">
+    <span th:text="${examName} + ' ' + ${sessionName}"></span>
+    <span th:text="${gradeName} + ' - ' + ${s.section()}"></span>
+    <span th:text="'SUBJECT: ' + ${#strings.toUpperCase(s.subject())}"></span>
+  </div>
+  <table class="grid list" th:with="father=${#lists.size(s.items()) <= 6}">
+    <thead>
+    <tr>
+      <th>Roll No</th><th>Sec</th><th>SL</th><th>SR No</th><th>Student's Name</th><th th:if="${father}">Father's Name</th>
+      <th class="item-col" th:each="item : ${s.items()}"><span th:text="${item.label()}"></span><br><span th:text="${item.max()}"></span></th>
+      <th class="item-col">Total<br><span th:text="${s.total()}"></span></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="r, i : ${s.students()}">
+      <td class="center"><b th:text="${r.rollNo()}"></b></td>
+      <td class="center" th:text="${r.section()}"></td>
+      <td class="center" th:text="${i.count}"></td>
+      <td th:text="${r.srNo()}"></td>
+      <td th:text="${#strings.toUpperCase(r.name())}"></td>
+      <td th:if="${father}" th:text="${#strings.toUpperCase(r.fatherName())}"></td>
+      <td class="item-col" th:each="item : ${s.items()}"></td>
+      <td class="item-col"></td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

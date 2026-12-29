@@ -1,5 +1,7 @@
 package com.smsweb.sms.controllers.admin;
 
+import com.smsweb.sms.services.exam.ExamSettingsService;
+import com.smsweb.sms.services.exam.PrintHeaderService;
 import com.smsweb.sms.models.admin.School;
 import com.smsweb.sms.services.admin.MaintenanceModeService;
 import com.smsweb.sms.services.admin.SiblingDiscountConfigService;
@@ -41,8 +43,15 @@ public class AppConfigController {
     private final MaintenanceModeService maintenanceModeService;
     private final SiblingDiscountConfigService siblingDiscountConfigService;
 
+    private final PrintHeaderService printHeaderService;
+    private final ExamSettingsService examSettingsService;
+
     public AppConfigController(MaintenanceModeService maintenanceModeService,
-                               SiblingDiscountConfigService siblingDiscountConfigService) {
+                               SiblingDiscountConfigService siblingDiscountConfigService,
+                               PrintHeaderService printHeaderService,
+                               ExamSettingsService examSettingsService) {
+        this.printHeaderService = printHeaderService;
+        this.examSettingsService = examSettingsService;
         this.maintenanceModeService = maintenanceModeService;
         this.siblingDiscountConfigService = siblingDiscountConfigService;
     }
@@ -63,6 +72,16 @@ public class AppConfigController {
                                : SiblingDiscountConfigService.DEFAULT_ALLOWED);
         model.addAttribute("siblingDiscountMin", SiblingDiscountConfigService.MIN_ALLOWED);
         model.addAttribute("siblingDiscountMax", SiblingDiscountConfigService.MAX_ALLOWED);
+
+        // School Profile and Examination tabs - this branch only (school from the session).
+        if (school != null) {
+            model.addAttribute("examSettings", examSettingsService.load(school.getId()));
+            model.addAttribute("examMonths", ExamSettingsService.MONTHS);
+            model.addAttribute("schoolProfile", printHeaderService.form(school.getId()));
+            model.addAttribute("schoolProfilePreview", printHeaderService.view(school.getId(), false));
+            model.addAttribute("schoolProfileOwnLogo", printHeaderService.hasOwnLogo(school.getId()));
+            model.addAttribute("schoolProfileHasStamp", printHeaderService.stamp(school.getId()).isPresent());
+        }
         return "admin/app-config";
     }
 

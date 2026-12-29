@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="hi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${table.title()}">Timetable</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style>@page { size: A4 portrait; margin: 10mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div>
+    <p th:if="${#lists.isEmpty(table.days())}" class="warn">No timetable is entered for this exam and medium.</p>
+    <p th:each="w : ${table.warnings()}" class="warn" th:text="${w}"></p>
+  </div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet">
+  <div class="tt-title" th:text="${table.title()}"></div>
+  <div th:replace="~{components/print-header :: header(${headerView})}"></div>
+  <table class="grid tt" th:if="${!#lists.isEmpty(table.days())}">
+    <thead>
+    <tr>
+      <th>दिनाँक एवं<br>दिवस</th>
+      <th>समय</th>
+      <th th:each="c : ${table.columns()}"><span th:text="${c.name()}"></span><br><span th:text="${c.classes()}"></span></th>
+    </tr>
+    </thead>
+    <tbody th:each="day : ${table.days()}">
+    <tr th:each="slot, s : ${day.slots()}">
+      <td class="date" th:if="${s.first}" th:rowspan="${#lists.size(day.slots())}">
+        <span th:text="${day.date()}"></span><br><span th:text="${day.weekday()}"></span>
+      </td>
+      <td class="nowrap" th:text="${slot.time()}"></td>
+      <td class="paper" th:each="cell : ${slot.cells()}" th:text="${cell}"></td>
+    </tr>
+    </tbody>
+  </table>
+  <div class="tt-notes" th:if="${!#lists.isEmpty(table.notes())}">
+    <b class="nowrap">नोट :-</b>
+    <ol><li th:each="n : ${table.notes()}" th:text="${n}"></li></ol>
+  </div>
+  <div class="tt-sign">प्रधानाचार्य</div>
+</div>
+</body>
+</html>

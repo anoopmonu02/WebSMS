@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Mark Sheet - ' + ${gradeName}">Mark Sheet</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style>@page { size: A4 portrait; margin: 9mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <div>
+    <p th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · ' + ${examName}"></p>
+  </div>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet ms" th:each="s : ${report.sheets()}">
+  <h1 th:text="${headerView.name()}"></h1>
+  <div class="meta">
+    <span th:text="${examName} + ' ' + ${sessionName}"></span>
+    <span th:text="'CLASS: ' + ${gradeName} + ' - ' + ${s.section()}"></span>
+    <span th:text="'SUBJECT: ' + ${#strings.toUpperCase(s.subject())}"></span>
+  </div>
+  <table class="grid list">
+    <thead>
+    <tr>
+      <th>Roll No</th><th>Class</th><th>Sec</th><th>SR No</th><th>Student's Name</th>
+      <th class="q-col" th:each="q : ${#numbers.sequence(1, 10)}" th:text="'Q' + ${q}"></th>
+      <th class="total-col">Total<br><span th:text="${s.total()}"></span></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="r : ${s.lines()}">
+      <td class="center"><b th:text="${r.rollNo()}"></b></td>
+      <td class="center" th:text="${grade}"></td>
+      <td class="center" th:text="${s.section()}"></td>
+      <td th:text="${r.srNo()}"></td>
+      <td th:text="${#strings.toUpperCase(r.name())}"></td>
+      <td class="q-col" th:each="q : ${#numbers.sequence(1, 10)}"></td>
+      <td></td>
+    </tr>
+    </tbody>
+  </table>
+  <div class="ms-foot"><span></span><span>Teacher's signature and date: ______________________</span></div>
+</div>
+</body>
+</html>

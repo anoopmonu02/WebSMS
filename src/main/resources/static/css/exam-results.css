@@ -1,0 +1,10 @@
+/* Result Processing. Table, toolbar and footer come from list-table.css. */
+.rs-status { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: .85rem; color: var(--text-muted); }
+.rs-status .bi-check-circle-fill { color: #16a34a; }
+.rs-toolbar { flex-wrap: wrap !important; }
+.rs-toolbar .form-select { width: auto; }
+#rs-list, #rs-list th, #rs-list td { font-size: .82rem; }
+#rs-list th, #rs-list td { white-space: nowrap; text-align: center; }
+#rs-list .rs-left { text-align: left; }
+#rs-list thead th small { display: block; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.rs-fail { color: #b91c1c; font-weight: 600; }

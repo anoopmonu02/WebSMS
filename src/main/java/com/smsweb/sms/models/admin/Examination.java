@@ -28,4 +28,11 @@ public class Examination {
     @Column(columnDefinition = "TEXT")
     @Size(max = 500, message = "Remark should not exceed 500 characters")
     private String remarks;
+
+    @Size(max = 100, message = "Local name should not exceed 100 characters")
+    private String localName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(columnDefinition = "varchar(20)")
+    private com.smsweb.sms.models.exam.ExamType examType;
 }

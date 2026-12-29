@@ -1,0 +1,187 @@
+/* Pre-exam prints. Black and white, A4, printed from the browser. */
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ebef; color: #000; font-family: Arial, 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Devanagari MT', 'Nirmala UI', Mangal, sans-serif; }
+.d-none { display: none !important; }
+
+.toolbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ccc; font-size: 13px; }
+.toolbar button { flex: none; padding: 7px 22px; font-size: 14px; cursor: pointer; }
+.toolbar p { margin: 0 0 4px; }
+.toolbar .warn { color: #8a4b00; }
+
+.sheet { width: 210mm; min-height: 297mm; margin: 12px auto; padding: 10mm; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.18); }
+.sheet.landscape { width: 297mm; min-height: 210mm; }
+
+table.grid { width: calc(100% - 1px); border-collapse: collapse; }
+table.grid th, table.grid td { border: 1px solid #222; padding: 3px 5px; }
+table.grid thead { display: table-header-group; }
+table.grid tr { break-inside: avoid; }
+table.grid th { font-weight: 700; }
+.center { text-align: center; }
+.nowrap { white-space: nowrap; }
+
+/* Timetable */
+.tt-title { font-size: 17px; font-weight: 700; text-align: center; margin: 0 0 4px; }
+.sheet .print-header { justify-content: center; margin-bottom: 8px; text-align: center; }
+.tt td, .tt th { text-align: center; vertical-align: middle; font-size: 14px; }
+.tt .date { font-weight: 700; white-space: nowrap; }
+.tt td.paper { font-weight: 700; font-size: 15px; }
+.tt-notes { display: flex; gap: 10px; margin-top: 10px; font-size: 13px; line-height: 1.55; }
+.tt-notes ol { margin: 0; padding-left: 20px; }
+.sheet .print-header-contact { display: none; }
+.tt-sign { text-align: right; font-weight: 700; margin-top: 18px; }
+
+/* Admit cards */
+.cards { display: grid; gap: 7mm; }
+.cards.four { grid-template-columns: 1fr 1fr; grid-template-rows: 90mm 90mm; }
+.cards.two { grid-template-columns: 1fr; grid-template-rows: 133mm 133mm; }
+.card-admit { display: flex; flex-direction: column; border: 1px dashed #333; padding: 3mm 4mm; overflow: hidden; }
+.card-head { display: flex; align-items: center; gap: 3mm; text-align: center; border-bottom: 1px solid #111; padding-bottom: 1.5mm; }
+.card-head img { width: 13mm; height: 13mm; object-fit: contain; }
+.card-head > div { flex: 1; }
+.card-banner { display: inline-block; background: #000; color: #fff; font-weight: 700; font-size: 12px; padding: 1px 8px; text-transform: uppercase; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.card-school { font-weight: 700; font-size: 13.5px; margin-top: 2px; text-transform: uppercase; }
+.card-fields { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 2mm; font-size: 13px; }
+.card-fields col.label { width: 36mm; }
+.card-fields col.label2 { width: 24mm; }
+.card-fields col.value2 { width: 22mm; }
+.card-fields th { text-align: left; font-weight: 400; white-space: nowrap; vertical-align: baseline; padding: 5px 0; }
+.card-fields td { padding: 5px 0; font-weight: 700; vertical-align: baseline; overflow-wrap: break-word; }
+.card-fields .roll { font-size: 23px; line-height: 1.1; }
+.cards.two .card-fields { font-size: 15px; margin-top: 5mm; }
+.cards.two .card-fields th, .cards.two .card-fields td { padding-top: 6px; padding-bottom: 6px; }
+.cards.two .card-fields col.label { width: 48mm; }
+.cards.two .card-fields col.label2 { width: 30mm; }
+/* Three subjects to a row; a long name wraps inside its own column. */
+.subjects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 2mm; align-items: baseline; margin: 0; padding: 0; list-style: none; counter-reset: subject; font-size: .88em; line-height: 1.25; }
+.subjects li { display: flex; gap: 3px; font-weight: 400; counter-increment: subject; }
+.subjects li::before { content: counter(subject) "."; }
+.subjects li > div { min-width: 0; overflow-wrap: break-word; }
+.subjects small { display: block; font-size: 9.5px; }
+/* Seven or more subjects: tighten the rows so three rows of subjects still fit on the card. */
+.cards.four .card-admit.many .card-fields { margin-top: 1mm; }
+.cards.four .card-admit.many .card-fields th, .cards.four .card-admit.many .card-fields td { padding: 2px 0; }
+.cards.four .card-admit.many .card-fields .roll { font-size: 20px; }
+.cards.four .card-admit.many .subjects { gap: 2px 1.5mm; font-size: 10.5px; line-height: 1.15; }
+.cards.four .card-admit.many .subjects small { font-size: 8.5px; }
+.cards.four .card-admit.many .card-note { margin-top: 1mm; line-height: 1.2; }
+.cards.four .card-admit.many .card-sign { padding-top: 1mm; }
+.cards.four .card-admit.many .card-head { padding-bottom: 1mm; }
+.card-note { margin-top: 2mm; font-size: 9.5px; white-space: pre-line; }
+.card-sign { margin-top: auto; display: flex; justify-content: space-between; font-size: 10px; padding-top: 1.5mm; border-top: 1px solid #111; }
+/* Room to sign stays above the lower line even on a full card. */
+.card-admit > .card-fields { margin-bottom: 2mm; }
+.card-admit > .card-note { margin-bottom: 2mm; }
+
+/* Desk slips */
+.slips { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.slips.p4 { grid-template-rows: repeat(2, 134mm); }
+.slips.p6 { grid-template-rows: repeat(3, 87mm); }
+.slips.p8 { grid-template-rows: repeat(4, 64mm); }
+.slip { border: 1px solid #222; padding: 3mm 4mm; display: flex; flex-direction: column; justify-content: space-evenly; font-size: 13.5px; overflow: hidden; }
+.slip h2 { margin: 0; text-align: center; font-size: 16px; }
+.slip .school { text-align: center; font-size: 11px; }
+.slip b { font-size: 14.5px; }
+.slip .roll { font-size: 24px; }
+.slip .two { display: flex; justify-content: space-between; }
+
+/* Attendance sheets and item sheets */
+.sheet h1 { font-size: 15px; text-align: center; margin: 0 0 2px; text-transform: uppercase; }
+.sheet .meta { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; margin: 4px 0 6px; font-weight: 700; }
+.list th, .list td { font-size: 10.5px; height: 6.3mm; padding: 1px 4px; }
+.list .date-col { width: 7.8mm; text-align: center; padding: 1px 0; }
+.list th.date-col { font-size: 8.5px; }
+/* Attendance: narrow fixed columns, so a portrait page holds up to ten dates */
+.list.att th, .list.att td { font-size: 10px; padding: 1px 2px; }
+.list.att th:nth-child(-n+5), .list.att td:nth-child(-n+5) { width: 1%; white-space: nowrap; text-align: center; }
+.list.att .date-col { width: 6.8mm; padding: 1px 0; }
+.list.att th.date-col { font-size: 8px; }
+.list .item-col { width: 11.5mm; text-align: center; padding: 1px 2px; }
+
+/* Award blanks */
+.award-head { display: flex; justify-content: space-between; border: 1px solid #222; border-bottom: 0; padding: 4px 8px; font-size: 12.5px; font-weight: 700; }
+.award-columns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; }
+.award th { font-size: 9.5px; padding: 1px 2px; height: 9mm; }
+.award td { font-size: 10.5px; height: 4.85mm; padding: 0 3px; text-align: center; line-height: 1; }
+.page-no { text-align: right; font-size: 10px; margin-top: 2mm; }
+
+/* Report cards: one A4 page per student */
+.sheet.rc { display: flex; }
+.rc-frame { flex: 1; display: flex; flex-direction: column; border: 2px solid #111; outline: 1px solid #111; outline-offset: 2px; padding: 6mm; font-size: 13px; min-height: 270mm; }
+.rc-head { display: flex; align-items: center; gap: 4mm; text-align: center; line-height: 1.4; }
+.rc-head > div { flex: 1; }
+.rc-head img, .rc-head .rc-space { width: 20mm; height: 20mm; object-fit: contain; flex: none; }
+.rc-school { font-size: 21px; font-weight: 700; text-transform: uppercase; }
+.rc-title { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+.rc-exam { font-size: 13px; font-weight: 700; font-style: italic; }
+/* Every part of the card is a ruled box, as on the school's printed card. */
+.rc-box { width: 100%; border-collapse: collapse; }
+.rc-box th, .rc-box td { border: 1px solid #111; padding: 4px; text-align: center; }
+.rc-student { margin-top: 4mm; }
+.rc-student th { font-size: 11px; text-transform: uppercase; }
+.rc-student td { font-weight: 700; height: 9mm; }
+.rc-student .rc-name { width: 29%; text-align: left; }
+.rc-body { display: flex; align-items: flex-start; margin-top: 3mm; }
+.rc-left { flex: 1; min-width: 0; }
+.rc-side { width: 50mm; flex: none; margin-left: -1px; }
+.rc-marks td { height: 9mm; }
+.rc-marks .rc-label { text-align: left; width: 24mm; font-size: 11px; text-transform: uppercase; }
+.rc-subjects th { height: 34mm; vertical-align: middle; }
+.rc-subjects th:not(.rc-label) span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; max-height: 32mm; line-height: 1.1; }
+.rc-many th, .rc-many td { padding: 3px 1px; font-size: 11px; }
+.rc-total td { font-weight: 700; font-size: 14px; }
+.rc-many .rc-total td { font-size: 11.5px; }
+.rc-fail { white-space: nowrap; }
+.rc-small { font-size: 10.5px; margin-top: 2px; }
+.rc-att { table-layout: fixed; margin-top: 3mm; }
+.rc-att th, .rc-att td { padding: 1px; height: 5.5mm; font-size: 10px; }
+.rc-att .rc-label { width: 24mm; text-align: left; padding-left: 4px; text-transform: uppercase; }
+.rc-grades { margin-top: 3mm; }
+.rc-grades th { font-size: 11px; }
+.rc-grades .rc-label { text-align: left; width: 24mm; }
+.rc-signs { table-layout: fixed; margin-top: 3mm; }
+.rc-signs td { height: 22mm; vertical-align: bottom; font-weight: 700; font-size: 10.5px; text-transform: uppercase; }
+/* The stamp sits in the signing space above the label, so it never moves the page. */
+.rc-signs .rc-stamp { display: block; margin: 0 auto 1px; max-width: 100%; max-height: 15mm; }
+.rc-result th { text-align: left; font-size: 11px; text-transform: uppercase; }
+.rc-result th, .rc-result td { height: 9mm; }
+.rc-top-1 tr:first-child > * { height: 34mm; }
+.rc-top-2 tr:nth-child(-n+2) > * { height: 17mm; }
+.rc-top-3 tr:nth-child(-n+3) > * { height: 11.33mm; }
+.rc-signs .rc-mobile td { height: 8mm; vertical-align: middle; text-align: left; padding-left: 6px; }
+.rc-result td { font-weight: 700; font-size: 13px; }
+.rc-note { margin-top: 4mm; border: 1px solid #111; padding: 3mm; white-space: pre-line; line-height: 1.5; font-size: 12.5px; }
+
+/* Blank mark sheet, tabulation register and result analysis */
+.ms th, .ms td { height: 7.4mm; }
+.ms .q-col { width: 8.4mm; text-align: center; padding: 1px; }
+.ms th.q-col { font-size: 9px; height: 11mm; vertical-align: top; }
+.ms .total-col { width: 14mm; }
+.ms-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 12mm; font-size: 12px; }
+.tab th, .tab td { font-size: 10.5px; padding: 2px 3px; text-align: center; vertical-align: middle; }
+.tab th small, .tab td small { display: block; font-size: 8.5px; font-weight: 400; }
+.tab .tab-name { text-align: left; }
+.tab .tab-fail span { font-weight: 700; text-decoration: underline; }
+.an h2 { font-size: 13px; margin: 5mm 0 2mm; break-after: avoid; }
+.an th, .an td { font-size: 11.5px; text-align: center; }
+.an .an-name { text-align: left; }
+.tab-note { font-size: 10.5px; margin-top: 2mm; }
+.tab-signs { display: flex; justify-content: space-between; gap: 12px; margin-top: 16mm; font-size: 12px; font-weight: 700; break-inside: avoid; }
+
+@media print {
+  body { background: #fff; }
+  .toolbar { display: none; }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; break-after: page; }
+  .sheet.landscape { width: auto; min-height: 0; }
+  .sheet:last-of-type { break-after: auto; }
+  .sheet.rc { display: flex; }
+  .rc-frame { min-height: 272mm; }
+}
+
+/* Marks check list */
+.chk th, .chk td { text-align: center; padding: 3px 4px; font-size: 12px; }
+.chk th { font-size: 10px; vertical-align: bottom; }
+.chk th small { display: block; font-size: 9px; font-weight: 400; }
+.chk .chk-low { background: #f6b9b9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.chk-note { font-size: 10px; margin-top: 2mm; }
+.chk .chk-by td { border: 0; text-align: left; padding: 3mm 0 2mm; font-weight: 700; }
+.chk-by span { display: inline-block; width: 70mm; border-bottom: 1px solid #000; }
