@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sms="http://www.smsweb.com/thymeleaf"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title>Paper Types</title>
+</head>
+<body>
+<section>
+  <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-md-10 offset-md-1">
+        <div class="page-header page-header-row">
+          <h1 class="page-header-title">Paper Types
+            <span class="header-count-badge" th:text="${#lists.size(parts)}">0</span>
+          </h1>
+          <div class="page-header-actions">
+            <button sms:access="GLOBAL_EXAM_PART:CREATE" type="button" class="btn-cta" data-toggle-add>
+              <i class="bi bi-plus-lg"></i> Add
+            </button>
+          </div>
+        </div>
+
+        <div class="inline-panel" id="addPanel" sms:access="GLOBAL_EXAM_PART:CREATE">
+          <div class="inline-panel-body">
+            <div class="inline-panel-icon"><i class="bi bi-file-earmark-text"></i></div>
+            <form th:action="@{/universal/exam-part}" method="post" class="inline-panel-form two-field">
+              <input type="text" class="form-control form-control-sm" name="partName" placeholder="Paper type, e.g. Theory" autocomplete="off" required maxlength="50">
+              <input type="text" class="form-control form-control-sm" name="shortLabel" placeholder="Printed label" autocomplete="off" maxlength="20">
+              <input type="text" class="form-control form-control-sm" name="localName" placeholder="Local name (optional)" autocomplete="off" maxlength="100">
+              <label class="small d-flex align-items-center gap-1">Order
+                <input type="number" class="form-control form-control-sm" name="sortOrder" value="0" style="min-width:80px;max-width:80px" min="0" max="9999"></label>
+              <div class="inline-panel-actions">
+                <button type="submit" class="btn-accent-solid"><i class="bi bi-check2"></i> Save</button>
+                <button type="button" class="btn-accent-ghost" data-toggle-add>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="config-list-card" th:unless="${#lists.isEmpty(parts)}">
+          <div class="config-list-toolbar">
+            <div class="config-search-wrap">
+              <i class="bi bi-search"></i>
+              <input type="text" class="form-control form-control-sm" data-search="masterList" placeholder="Search paper types...">
+            </div>
+          </div>
+          <div id="masterList">
+          <th:block th:each="p : ${parts}">
+            <div class="config-row row-view" th:attr="data-name=${#strings.toLowerCase(p.partName)}">
+              <div class="config-row-icon"><i class="bi bi-file-earmark-text"></i></div>
+              <div class="config-row-text">
+                <div class="config-row-name">
+                  <span th:text="${p.partName}"></span>
+                  <span class="text-muted ms-2" th:if="${p.localName != null}" th:text="${p.localName}"></span>
+                  <span class="badge text-bg-secondary ms-2" th:unless="${p.active}">Inactive</span>
+                </div>
+                <div class="config-row-meta" th:if="${p.shortLabel != null}" th:text="${p.shortLabel}"></div>
+              </div>
+              <div class="config-row-actions">
+                <button sms:access="GLOBAL_EXAM_PART:EDIT" type="button" class="config-icon-btn" title="Edit" th:attr="data-edit=${p.id}">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <form sms:access="GLOBAL_EXAM_PART:DELETE" th:action="@{/universal/exam-part/delete/{id}(id=${p.id})}" method="post" style="display:contents;"
+                      th:attr="data-confirm=|Delete ${p.partName}? This cannot be undone.|">
+                  <button type="submit" class="config-icon-btn danger" title="Delete"><i class="bi bi-trash3"></i></button>
+                </form>
+              </div>
+            </div>
+            <div sms:access="GLOBAL_EXAM_PART:EDIT" th:id="'edit-row-' + ${p.id}" class="config-row row-edit d-none">
+              <div class="config-row-icon"><i class="bi bi-pencil"></i></div>
+              <form th:action="@{/universal/exam-part/{id}(id=${p.id})}" method="post" class="inline-panel-form two-field">
+              <input type="text" class="form-control form-control-sm" name="partName" th:value="${p.partName}" placeholder="Paper type, e.g. Theory" autocomplete="off" required maxlength="50">
+              <input type="text" class="form-control form-control-sm" name="shortLabel" th:value="${p.shortLabel}" placeholder="Printed label" autocomplete="off" maxlength="20">
+              <input type="text" class="form-control form-control-sm" name="localName" th:value="${p.localName}" placeholder="Local name (optional)" autocomplete="off" maxlength="100">
+              <label class="small d-flex align-items-center gap-1">Order
+                <input type="number" class="form-control form-control-sm" name="sortOrder" th:value="${p.sortOrder}" style="min-width:80px;max-width:80px" min="0" max="9999"></label>
+              <label class="small d-flex align-items-center gap-1"><input type="checkbox" name="active" value="true" th:checked="${p.active}"> Active</label>
+              <div class="inline-panel-actions">
+                <button type="submit" class="btn-accent-solid"><i class="bi bi-check2"></i> Save</button>
+                <button type="button" class="btn-accent-ghost" th:attr="data-edit=${p.id}">Cancel</button>
+              </div>
+              </form>
+            </div>
+          </th:block>
+          </div>
+        </div>
+        <th:block th:if="${#lists.isEmpty(parts)}">
+          <div th:replace="~{components/exam-ui :: empty-state('Nothing added yet.', 'bi-file-earmark-text')}"></div>
+        </th:block>
+      </div>
+    </div>
+  </div>
+
+  <script th:src="@{/js/exam-masters.js}"></script>
+  <script type="text/javascript" th:inline="javascript">
+    const flashSuccess = [[${success}]];
+    const flashError   = [[${error}]];
+    document.addEventListener('DOMContentLoaded', function () {
+      if (flashSuccess) showMsg("success", flashSuccess, "Success");
+      if (flashError)   showMsg("error", flashError, "Error");
+    });
+  </script>
+</section>
+</body>
+</html>

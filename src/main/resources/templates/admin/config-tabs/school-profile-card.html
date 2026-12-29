@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- School Profile card on the School Profile tab of App Config (report header of this branch). -->
+<div th:fragment="card" class="card config-card mb-3" style="height:auto">
+  <style>
+    .config-card-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 1rem; }
+    .print-header { display: flex; align-items: center; gap: 16px; text-align: center; }
+    .print-header-logo { width: 84px; height: 84px; object-fit: contain; flex-shrink: 0; }
+    .print-header-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+    .print-header-name { font-size: 22px; font-weight: 800; line-height: 1.25; }
+    .print-header-sub { font-weight: 600; }
+    .print-header-contact { display: flex; justify-content: center; flex-wrap: wrap; column-gap: 16px; }
+    .print-header-preview { background: #fff; color: #111; border: 1px solid #e3e8ee; border-radius: 8px; padding: 14px 16px; }
+  </style>
+  <div class="card-header py-3"><i class="bi bi-building me-2 text-primary"></i>School profile (printed on reports)</div>
+  <div class="card-body">
+    <div th:if="${!discountSchoolAvailable}" class="alert alert-warning small mb-0">
+      No school is linked to your login, so this per-branch setting isn't available here.
+    </div>
+    <form id="spForm" th:if="${discountSchoolAvailable}" th:action="@{/admin/app-config/general/school-profile}"
+          method="post" enctype="multipart/form-data" th:object="${schoolProfile}" novalidate>
+      <p class="text-muted small">These details go at the top of printed reports. A blank English field uses the school record; a blank local-language field uses the English one.</p>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spName">School name</label>
+          <input class="form-control" id="spName" name="institutionName" maxlength="200" th:value="*{institutionName}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spNameLocal">School name (local language)</label>
+          <input class="form-control" id="spNameLocal" name="institutionNameLocal" maxlength="200" th:value="*{institutionNameLocal}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spSub">Sub line</label>
+          <input class="form-control" id="spSub" name="subLine" maxlength="200" th:value="*{subLine}" placeholder="e.g. Recognized by U.P. Government">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spSubLocal">Sub line (local language)</label>
+          <input class="form-control" id="spSubLocal" name="subLineLocal" maxlength="200" th:value="*{subLineLocal}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spAddress">Address</label>
+          <textarea class="form-control" id="spAddress" name="address" rows="2" maxlength="500" th:text="*{address}"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spAddressLocal">Address (local language)</label>
+          <textarea class="form-control" id="spAddressLocal" name="addressLocal" rows="2" maxlength="500" th:text="*{addressLocal}"></textarea>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="spPhone">Phone</label>
+          <input class="form-control" id="spPhone" name="phone" maxlength="100" th:value="*{phone}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="spEmail">Email</label>
+          <input class="form-control" id="spEmail" name="email" type="email" maxlength="100" th:value="*{email}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="spWebsite">Website</label>
+          <input class="form-control" id="spWebsite" name="website" maxlength="100" th:value="*{website}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spLogo">Logo</label>
+          <input class="form-control" id="spLogo" name="logo" type="file" accept="image/png,image/jpeg,image/gif">
+          <div class="form-text">PNG, JPG or GIF, at most 2 MB.</div>
+          <div class="form-check mt-1" id="spRemoveWrap" th:classappend="${schoolProfileOwnLogo} ? '' : 'd-none'">
+            <input class="form-check-input" type="checkbox" id="spRemove" name="removeLogo" value="true">
+            <label class="form-check-label small" for="spRemove">Remove the uploaded logo</label>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spStamp">Principal stamp</label>
+          <input class="form-control" id="spStamp" name="stamp" type="file" accept="image/png">
+          <div class="form-text">PNG, at most 1 MB; a transparent background looks best. Printed on report cards. Leave empty to print none.</div>
+          <img id="spStampImg" alt="Principal stamp" class="mt-1" style="max-height:64px;max-width:160px"
+               th:classappend="${schoolProfileHasStamp} ? '' : 'd-none'"
+               th:src="${schoolProfileHasStamp} ? @{/exam/print-stamp}">
+          <div class="form-check mt-1" id="spRemoveStampWrap" th:classappend="${schoolProfileHasStamp} ? '' : 'd-none'">
+            <input class="form-check-input" type="checkbox" id="spRemoveStamp" name="removeStamp" value="true">
+            <label class="form-check-label small" for="spRemoveStamp">Remove the principal stamp</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-4 mb-2">
+        <span class="fw-semibold">Preview</span>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Preview language">
+          <input type="radio" class="btn-check" name="spLang" id="spLangEn" value="en" checked>
+          <label class="btn btn-outline-primary" for="spLangEn">English</label>
+          <input type="radio" class="btn-check" name="spLang" id="spLangLocal" value="local">
+          <label class="btn btn-outline-primary" for="spLangLocal">Local language</label>
+        </div>
+      </div>
+      <div id="spPreview" class="print-header-preview">
+        <div th:replace="~{components/print-header :: header(${schoolProfilePreview})}"></div>
+      </div>
+
+      <div class="config-card-foot">
+        <span class="char-count">Applies to <strong th:text="${discountSchoolName}">School</strong> only</span>
+        <button type="submit" class="btn btn-primary" id="spSaveBtn">
+          <span class="spinner-border spinner-border-sm me-1 save-spinner" id="spSpinner" role="status"></span>
+          <i class="bi bi-check-lg me-1"></i>Save profile
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script type="text/javascript" th:inline="none">
+  document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('spForm');
+    if (!form) { return; }
+    var preview = document.getElementById('spPreview');
+    var img = preview.querySelector('[data-ph="logo"]');
+    var savedLogo = img.getAttribute('src');
+    var stampImg = document.getElementById('spStampImg');
+    var savedStamp = stampImg.getAttribute('src');
+    function showStamp(src) {
+      stampImg.classList.toggle('d-none', !src);
+      if (src) { stampImg.setAttribute('src', src); } else { stampImg.removeAttribute('src'); }
+    }
+    function part(name) { return preview.querySelector('[data-ph="' + name + '"]'); }
+    function value(field) { return form.elements[field].value.trim(); }
+    function render() {
+      var local = form.elements.spLang.value === 'local';
+      // While a field is blank the preview keeps what would really print (from the last load or save).
+      function show(name, text) {
+        var el = part(name);
+        el.textContent = text ? (el.getAttribute('data-ph-prefix') || '') + text : '';
+      }
+      show('name', (local && value('institutionNameLocal')) || value('institutionName') || fallback.name);
+      show('subLine', (local && value('subLineLocal')) || value('subLine'));
+      show('address', (local && value('addressLocal')) || value('address') || fallback.address);
+      show('phone', value('phone') || fallback.phone);
+      show('email', value('email') || fallback.email);
+      show('website', value('website') || fallback.website);
+    }
+    // What prints for a blank field, taken from the server-rendered header.
+    function read(name) {
+      var el = part(name), prefix = el.getAttribute('data-ph-prefix') || '';
+      return el.textContent.trim().replace(prefix, '');
+    }
+    var fallback = { name: read('name'), address: read('address'), phone: read('phone'),
+                     email: read('email'), website: read('website') };
+
+    function showLogo(src) {
+      img.classList.toggle('d-none', !src);
+      if (src) { img.setAttribute('src', src); } else { img.removeAttribute('src'); }
+    }
+    form.addEventListener('input', render);
+    form.addEventListener('change', function (e) {
+      if (e.target.id === 'spLogo') {
+        var file = e.target.files[0];
+        if (!file) { showLogo(savedLogo); return; }
+        var reader = new FileReader();   // data: URL, which the page's security policy allows
+        reader.onload = function () { showLogo(reader.result); };
+        reader.readAsDataURL(file);
+      }
+      if (e.target.id === 'spStamp') {
+        var picture = e.target.files[0];
+        if (!picture) { showStamp(savedStamp); return; }
+        var stampReader = new FileReader();
+        stampReader.onload = function () { showStamp(stampReader.result); };
+        stampReader.readAsDataURL(picture);
+      }
+      render();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('spSaveBtn'), spinner = document.getElementById('spSpinner');
+      var file = form.elements.logo.files[0];
+      if (file && file.size > 2 * 1024 * 1024) { toastr.error('The logo must be at most 2 MB.', 'Check the value'); return; }
+      var picture = form.elements.stamp.files[0];
+      if (picture && picture.size > 1024 * 1024) { toastr.error('The principal stamp must be at most 1 MB.', 'Check the value'); return; }
+      var data = new FormData(form);
+      data.delete('spLang');
+      btn.disabled = true; spinner.style.display = 'inline-block';
+      $.ajax({
+        url: form.getAttribute('action'), type: 'POST', data: data, processData: false, contentType: false,
+        success: function (resp) {
+          fallback = { name: resp.english.name, address: resp.english.address, phone: resp.english.phone,
+                       email: resp.english.email, website: resp.english.website };
+          savedLogo = resp.english.hasLogo
+              ? form.getAttribute('action').replace('/admin/app-config/general/school-profile', '/exam/print-logo') + '?v=' + Date.now()
+              : null;
+          showLogo(savedLogo);
+          form.elements.logo.value = '';
+          document.getElementById('spRemove').checked = false;
+          document.getElementById('spRemoveWrap').classList.toggle('d-none', !resp.ownLogo);
+          savedStamp = resp.hasStamp
+              ? form.getAttribute('action').replace('/admin/app-config/general/school-profile', '/exam/print-stamp') + '?v=' + Date.now()
+              : null;
+          showStamp(savedStamp);
+          form.elements.stamp.value = '';
+          document.getElementById('spRemoveStamp').checked = false;
+          document.getElementById('spRemoveStampWrap').classList.toggle('d-none', !resp.hasStamp);
+          render();
+          toastr.success(resp.message, 'Saved');
+        },
+        error: function (xhr) {
+          toastr.error((xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : 'Could not save — please try again.', 'Error');
+        },
+        complete: function () { btn.disabled = false; spinner.style.display = 'none'; }
+      });
+    });
+  });
+  </script>
+</div>
+</body>
+</html>

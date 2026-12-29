@@ -1629,6 +1629,42 @@ public class GlobalController extends BaseController {
         return "redirect:/admin/examinations";
     }
 
+    @CheckAccess(screen = "ADMIN_EXAM", type = AccessType.EDIT)
+    @GetMapping("/examination/edit/{uuid}")
+    public String getEditExaminationForm(@PathVariable("uuid") String uuid, Model model, RedirectAttributes redirectAttributes){
+        try{
+            model.addAttribute("examination", examinationService.getByUuid(uuid));
+        }catch(IllegalArgumentException e){
+            redirectAttributes.addFlashAttribute("error", "Examination not found.");
+            return "redirect:/admin/examinations";
+        }
+        model.addAttribute("editUuid", uuid);
+        return "admin/add-examination";
+    }
+
+    @CheckAccess(screen = "ADMIN_EXAM", type = AccessType.EDIT)
+    @PostMapping("/examination/update/{uuid}")
+    public String updateExamination(@PathVariable("uuid") String uuid,
+                                    @RequestParam String examinationName,
+                                    @RequestParam(required = false) String localName,
+                                    @RequestParam(required = false) com.smsweb.sms.models.exam.ExamType examType,
+                                    @RequestParam(required = false) String remarks,
+                                    RedirectAttributes redirectAttributes){
+        log.info("Inside updateExamination");
+        try{
+            examinationService.update(uuid, examinationName, localName, examType, remarks);
+            redirectAttributes.addFlashAttribute("success", "Examination updated successfully.");
+        }catch(IllegalArgumentException e){
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }catch(UniqueConstraintsException e){
+            redirectAttributes.addFlashAttribute("error", "An examination with this name already exists.");
+        }catch(Exception e){
+            log.error("Error updating examination", e);
+            redirectAttributes.addFlashAttribute("error", "Error in saving. Please try again.");
+        }
+        return "redirect:/admin/examinations";
+    }
+
     @CheckAccess(screen = "ADMIN_EXAM_DATE", type = AccessType.VIEW)
     @GetMapping("/examinations-date")
     public String getExaminationsDate(Model model){
@@ -1665,6 +1701,13 @@ public class GlobalController extends BaseController {
             AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
             examDetails.setAcademicYear(academicYear);
             examDetails.setSchool(school);
+            String dateProblem = examDateProblem(examDetails.getExamDeclaredDate(), examDetails.getExamEndDate(), examDetails.getResultDate());
+            if (dateProblem != null) {
+                model.addAttribute("error", dateProblem);
+                return "admin/add-examination-details";
+            }
+            examDetails.setId(null);
+            examDetails.setExamEndDate(examDetails.getExamEndDate()); // the getter falls back to the start date
             examDetails = examinationService.saveExamDetails(examDetails);
             log.info("Examination details saved: id={}", examDetails.getId());
             SimpleDateFormat sf = new SimpleDateFormat("dd/MMM/yyyy");
@@ -1685,14 +1728,70 @@ public class GlobalController extends BaseController {
         return "redirect:/admin/examinations-date";
     }
 
+    private static String examDateProblem(java.util.Date start, java.util.Date end, java.time.LocalDate result){
+        if (start == null) {
+            return "Enter the start date.";
+        }
+        if (end != null && end.before(start)) {
+            return "End date cannot be before the start date.";
+        }
+        java.util.Date last = end != null ? end : start;
+        if (result != null && result.isBefore(new java.sql.Date(last.getTime()).toLocalDate())) {
+            return "Result date cannot be before the end date.";
+        }
+        return null;
+    }
+
+    @CheckAccess(screen = "ADMIN_EXAM_DATE", type = AccessType.EDIT)
+    @GetMapping("/examination-details/edit/{uuid}")
+    public String getEditExaminationDateForm(@PathVariable("uuid") String uuid, Model model, RedirectAttributes redirectAttributes){
+        School school = (School)model.getAttribute("school");
+        AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
+        ExamDetails details = examinationService.getExamDetailOfBranch(uuid, school.getId(), academicYear.getId());
+        if (details == null) {
+            redirectAttributes.addFlashAttribute("error", "Examination detail not found.");
+            return "redirect:/admin/examinations-date";
+        }
+        model.addAttribute("exam", details);
+        return "admin/edit-examination-details";
+    }
+
+    @CheckAccess(screen = "ADMIN_EXAM_DATE", type = AccessType.EDIT)
+    @PostMapping("/examination-details/update/{uuid}")
+    public String updateExaminationDates(@PathVariable("uuid") String uuid,
+                                         @RequestParam @org.springframework.format.annotation.DateTimeFormat(pattern = "dd/MMM/yyyy") java.util.Date examStartDate,
+                                         @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "dd/MMM/yyyy") java.util.Date examEndDate,
+                                         @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "dd/MMM/yyyy") java.time.LocalDate resultDate,
+                                         Model model, RedirectAttributes redirectAttributes){
+        School school = (School)model.getAttribute("school");
+        AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
+        String problem = examDateProblem(examStartDate, examEndDate, resultDate);
+        ExamDetails details = examinationService.getExamDetailOfBranch(uuid, school.getId(), academicYear.getId());
+        if (details == null) {
+            problem = "Examination detail not found.";
+        }
+        if (problem != null) {
+            redirectAttributes.addFlashAttribute("error", problem);
+            return "redirect:/admin/examinations-date";
+        }
+        details.setExamDeclaredDate(examStartDate);
+        details.setExamEndDate(examEndDate != null ? examEndDate : examStartDate);
+        details.setResultDate(resultDate);
+        examinationService.saveExamDetails(details);
+        redirectAttributes.addFlashAttribute("success", "Exam dates updated.");
+        return "redirect:/admin/examinations-date";
+    }
+
     @CheckAccess(screen = "ADMIN_EXAM_DATE", type = AccessType.DELETE)
     @PostMapping("/examinations-detail/delete/{id}")
     @ResponseBody
-    public Map<String, String> deleteExaminationDetail(@PathVariable("id")String uuid){
+    public Map<String, String> deleteExaminationDetail(@PathVariable("id")String uuid, Model model){
         log.info("Inside deleteExaminationDetail");
         Map<String, String> response = new HashMap<>();
         try{
-            String returnMsg = examinationService.deleteExamDetails(uuid);
+            School school = (School)model.getAttribute("school");
+            AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
+            String returnMsg = examinationService.deleteExamDetails(uuid, school.getId(), academicYear.getId());
             if ("success".equals(returnMsg)) {
                 response.put("status", "success");
                 response.put("message", "Examination detail deleted.");
@@ -1702,7 +1801,7 @@ public class GlobalController extends BaseController {
             }
         }catch(Exception e){
             response.put("status", "error");
-            response.put("message", "Error in deletion: " + e.getLocalizedMessage());
+            response.put("message", "This exam has a grade setup, timetable, roll numbers or results, so it cannot be deleted.");
         }
         return response;
     }

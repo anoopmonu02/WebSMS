@@ -19,6 +19,8 @@
           <tr>
             <th>#</th>
             <th>Examination Name</th>
+            <th>Local Name</th>
+            <th>Type</th>
             <th>Description</th>
             <th>Actions</th>
           </tr>
@@ -28,9 +30,12 @@
           <tr th:each="exam,iterStat : ${examinations}">
             <td th:text="${iterStat.index + 1}"></td>
             <td th:text="${exam.examinationName}"></td>
+            <td th:text="${exam.localName}"></td>
+            <td th:text="${exam.examType != null ? exam.examType.label : ''}"></td>
             <td th:text="${exam.remarks}"></td>
             <td style="white-space: nowrap" class="text-center">
 
+              <a sms:access="ADMIN_EXAM:EDIT" class="btn btn-primary" title="Edit" th:href="@{/admin/examination/edit/{uuid}(uuid=${exam.uuid})}"><i class="bi bi-pencil-square"></i></a>
               <button sms:access="ADMIN_EXAM:DELETE" class="btn btn-danger delete-btn" th:attr="data-item-id=${exam.uuid}"><i class="bi bi-trash3-fill"></i> </button>
             </td>
           </tr>

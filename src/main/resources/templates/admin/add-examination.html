@@ -12,7 +12,7 @@
     <div class="card-header fs-3">Examination Form</div>
     <hr/>
 
-    <form th:action="@{/admin/examination}" th:object="${examination}" method="post" >
+    <form th:action="${editUuid != null} ? @{/admin/examination/update/{uuid}(uuid=${editUuid})} : @{/admin/examination}" th:object="${examination}" method="post" >
       <div class="row g-2">
 
         <div class="col-md-5">
@@ -21,6 +21,21 @@
           <p class="text-danger" th:if="${#fields.hasErrors('examinationName')}" th:errors="*{examinationName}">Name Error</p>
         </div>
         <div class="col-md-6">
+          &nbsp;
+        </div>
+
+        <div class="col-md-4">
+          <label for="localName" class="form-label">Local Name (optional)</label>
+          <input type="text" class="form-control" th:field="*{localName}" maxlength="100"/>
+        </div>
+        <div class="col-md-3">
+          <label for="examType" class="form-label">Exam Type</label>
+          <select class="form-select" th:field="*{examType}">
+            <option value="">Select type</option>
+            <option th:each="t : ${T(com.smsweb.sms.models.exam.ExamType).values()}" th:value="${t}" th:text="${t.label}"></option>
+          </select>
+        </div>
+        <div class="col-md-5">
           &nbsp;
         </div>
 

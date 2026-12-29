@@ -28,9 +28,13 @@
           &nbsp;
         </div>
         <div class="col-md-5">
-          <label for="customer_name" class="form-label">Examination Date</label>
+          <label for="customer_name" class="form-label">Start Date</label>
           <input type="text"  class="form-control" id="customer_name" name="examDeclaredDate" th:field="*{examDeclaredDate}" />
           <p class="text-danger" th:if="${#fields.hasErrors('examDeclaredDate')}" th:errors="*{examDeclaredDate}">date Error</p>
+          <label class="form-label" for="examEndDate">End Date (optional, same as start if blank)</label>
+          <input type="text" class="form-control exam-date" id="examEndDate" name="examEndDate" autocomplete="off"/>
+          <label class="form-label mt-2" for="resultDate">Result Date (optional)</label>
+          <input type="text" class="form-control exam-date" id="resultDate" name="resultDate" autocomplete="off"/>
         </div>
         <div class="col-md-6">
           &nbsp;
@@ -72,7 +76,7 @@
   <link type="text/css" rel="stylesheet" th:href="@{/css/flatpickr.min.css}"/>
   <script th:src="@{/js/flatpickr.js}"></script>
   <script type="text/javascript" th:inline="javascript">
-    flatpickr("#customer_name", {
+    flatpickr("#customer_name, .exam-date", {
       dateFormat: "d/M/Y",  // Equivalent to dd/MMM/yyyy
     });
     toastr.options = {

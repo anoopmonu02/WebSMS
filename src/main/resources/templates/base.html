@@ -755,10 +755,35 @@
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="GLOBAL_CATEGORY:VIEW" th:href="@{/universal/category}" class="sidebar-link"><i class="bi bi-dot"></i><span>Category</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="GLOBAL_CAST:VIEW" th:href="@{/universal/cast}" class="sidebar-link"><i class="bi bi-dot"></i><span>Cast</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="GLOBAL_BANK:VIEW" th:href="@{/universal/bank}" class="sidebar-link"><i class="bi bi-dot"></i><span>Bank</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="GLOBAL_SUBJECT:VIEW" th:href="@{/universal/subject}" class="sidebar-link"><i class="bi bi-dot"></i><span>Subjects</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="GLOBAL_EXAM_PART:VIEW" th:href="@{/universal/exam-part}" class="sidebar-link"><i class="bi bi-dot"></i><span>Paper Types</span></a></li>
                         <li class="sidebar-item"><hr class="sidebar-divider"></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="GLOBAL_FEEHEAD:VIEW" th:href="@{/universal/feehead}" class="sidebar-link"><i class="bi bi-dot"></i><span>Fee Head</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="GLOBAL_DISCOUNTHEAD:VIEW" th:href="@{/universal/discounthead}" class="sidebar-link"><i class="bi bi-dot"></i><span>Discount Head</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="GLOBAL_FINEHEAD:VIEW" th:href="@{'/universal/finehead'}" class="sidebar-link"><i class="bi bi-dot"></i><span>Fine Head</span></a></li>
+                    </ul>
+                </li>
+
+                <!-- Examination -->
+                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item">
+                    <a href="#" class="sidebar-link has-dropdown collapsed" data-bs-toggle="collapse"
+                       data-bs-target="#examsetting" aria-expanded="false" aria-controls="examsetting"
+                       data-tip="Examination">
+                        <i class="bi bi-journal-check"></i>
+                        <span>Examination</span>
+                    </a>
+                    <ul id="examsetting" class="sidebar-dropdown list-unstyled collapse">
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="ADMIN_EXAM:VIEW" th:href="@{/admin/examinations}"><i class="bi bi-dot"></i><span>Examinations</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="EXAM_SCALE:VIEW" th:href="@{/exam/scale}"><i class="bi bi-dot"></i><span>Grade &amp; Division Scales</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="EXAM_WING:VIEW" th:href="@{/exam/wing}"><i class="bi bi-dot"></i><span>Wings</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="ADMIN_EXAM_DATE:VIEW" th:href="@{/admin/examinations-date}"><i class="bi bi-dot"></i><span>Exam Details</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="EXAM_CLASS_SETUP:VIEW" th:href="@{/exam/setup}"><i class="bi bi-dot"></i><span>Grade Exam Setup</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="EXAM_TIMETABLE:VIEW" th:href="@{/exam/timetable}"><i class="bi bi-dot"></i><span>Timetable</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="EXAM_SUBJECT_CHOICE:VIEW" th:href="@{/exam/choices}"><i class="bi bi-dot"></i><span>Optional Subject Choice</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="EXAM_ROLL_NUMBERS:VIEW" th:href="@{/exam/rolls}"><i class="bi bi-dot"></i><span>Roll Numbers &amp; Eligibility</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="EXAM_MARKS:VIEW" th:href="@{/exam/marks}"><i class="bi bi-dot"></i><span>Marks Entry</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="EXAM_MARKS:VIEW" th:href="@{/exam/reports/marks-list}"><i class="bi bi-dot"></i><span>Marks Check List</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a class="sidebar-link" sms:access="EXAM_RESULTS:VIEW" th:href="@{/exam/results}"><i class="bi bi-dot"></i><span>Result Processing</span></a></li>
                     </ul>
                 </li>
 
@@ -942,8 +967,8 @@
                     </ul>
                 </li>
 
-                <!-- Reports -->
-                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_ACCOUNTENT','ROLE_TEACHER')" class="sidebar-item">
+                <!-- Reports (each sub-group carries its own roles; STAFF sees Exam Reports only) -->
+                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_ACCOUNTENT','ROLE_TEACHER','ROLE_STAFF')" class="sidebar-item">
                     <a href="#" class="sidebar-link has-dropdown collapsed" data-bs-toggle="collapse"
                        data-bs-target="#reps" aria-expanded="false" aria-controls="reps"
                        data-tip="Reports">
@@ -990,6 +1015,25 @@
                                 <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_TEACHER','ROLE_ACCOUNTENT')" class="sidebar-item"><a sms:access="STUDENT_REPORT_ATTENDANCE_ANNUAL:VIEW" th:href="@{'/student/annual-attendance-report'}" class="sidebar-link"><i class="bi bi-dot"></i><span>Attendance Report (Annual)</span></a></li>
                                 <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_ACCOUNTENT','ROLE_STAFF')" class="sidebar-item"><a sms:access="STUDENT_REPORT_ABSENT_MONTHLY:VIEW" th:href="@{'/student/absent-report-monthly'}" class="sidebar-link"><i class="bi bi-dot"></i><span>Absent Report (Monthly)</span></a></li>
                                 <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_ACCOUNTENT','ROLE_STAFF')" class="sidebar-item"><a sms:access="STUDENT_ALUMNI_SEARCH:VIEW" th:href="@{'/student/alumni-search'}" class="sidebar-link"><i class="bi bi-dot"></i><span>Search Alumni</span></a></li>
+                            </ul>
+                        </li>
+                        <!-- Exam Reports sub-group -->
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item">
+                            <a href="#" class="sidebar-link has-dropdown collapsed" data-bs-target="#level-exam"
+                               data-bs-toggle="collapse" aria-expanded="false">
+                                <i class="bi bi-journal-check"></i><span>Exam Reports</span>
+                            </a>
+                            <ul id="level-exam" class="sidebar-dropdown list-unstyled collapse">
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_TIMETABLE:VIEW" th:href="@{/exam/reports/timetable}" class="sidebar-link"><i class="bi bi-dot"></i><span>Exam Timetable</span></a></li>
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_ROLL_LIST:VIEW" th:href="@{/exam/reports/roll-list}" class="sidebar-link"><i class="bi bi-dot"></i><span>Roll List</span></a></li>
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_ADMIT_CARD:VIEW" th:href="@{/exam/reports/admit-cards}" class="sidebar-link"><i class="bi bi-dot"></i><span>Admit Cards</span></a></li>
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_DESK_SLIP:VIEW" th:href="@{/exam/reports/desk-slips}" class="sidebar-link"><i class="bi bi-dot"></i><span>Desk Slips</span></a></li>
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_ATTENDANCE_SHEET:VIEW" th:href="@{/exam/reports/attendance}" class="sidebar-link"><i class="bi bi-dot"></i><span>Attendance Sheets</span></a></li>
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_AWARD_BLANK:VIEW" th:href="@{/exam/reports/award-blank}" class="sidebar-link"><i class="bi bi-dot"></i><span>Award Blanks</span></a></li>
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_MARK_SHEET:VIEW" th:href="@{/exam/reports/mark-sheet}" class="sidebar-link"><i class="bi bi-dot"></i><span>Blank Mark Sheets</span></a></li>
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_CARD:VIEW" th:href="@{/exam/reports/report-cards}" class="sidebar-link"><i class="bi bi-dot"></i><span>Report Cards</span></a></li>
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_TABULATION:VIEW" th:href="@{/exam/reports/tabulation}" class="sidebar-link"><i class="bi bi-dot"></i><span>Tabulation Register</span></a></li>
+                                <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_STAFF')" class="sidebar-item"><a sms:access="EXAM_REPORT_ANALYSIS:VIEW" th:href="@{/exam/reports/analysis}" class="sidebar-link"><i class="bi bi-dot"></i><span>Result Analysis</span></a></li>
                             </ul>
                         </li>
                     </ul>

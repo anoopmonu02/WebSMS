@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Styles and helpers of the Examination screens. Included only by those screens. -->
+<th:block th:fragment="assets">
+  <link rel="stylesheet" type="text/css" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" type="text/css" th:href="@{/css/exam-dialogs.css}">
+  <script th:src="@{/js/exam-common.js}"></script>
+</th:block>
+
+<div th:fragment="empty-state(message, icon)" class="empty-state">
+  <i class="empty-state-icon bi" th:classappend="${icon}"></i>
+  <p class="empty-state-text" th:text="${message}">Nothing here yet.</p>
+</div>
+
+</body>
+</html>

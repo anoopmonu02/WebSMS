@@ -29,7 +29,22 @@ public class ExamDetails {
 
     @NotNull(message = "Exam date should be available")
     @DateTimeFormat(pattern = "dd/MMM/yyyy")
-    private Date examDeclaredDate;
+    private Date examDeclaredDate;   // the exam's start date; the column name is unchanged
+
+    @DateTimeFormat(pattern = "dd/MMM/yyyy")
+    private Date examEndDate;
+
+    @DateTimeFormat(pattern = "dd/MMM/yyyy")
+    private java.time.LocalDate resultDate;
+
+    public Date getExamStartDate() {
+        return examDeclaredDate;
+    }
+
+    /** Exams saved before end dates existed are one-day exams. */
+    public Date getExamEndDate() {
+        return examEndDate != null ? examEndDate : examDeclaredDate;
+    }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "school_id")

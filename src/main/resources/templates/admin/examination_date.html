@@ -19,7 +19,9 @@
           <tr>
             <th>#</th>
             <th>Examination Name</th>
-            <th>Date</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Result Date</th>
             <th>Description</th>
             <th>Actions</th>
           </tr>
@@ -30,9 +32,12 @@
             <td th:text="${iterStat.index + 1}"></td>
             <td th:text="${exam.examination.examinationName}"></td>
             <td th:text="${#dates.format(exam.examDeclaredDate, 'dd/MMM/yyyy')}"></td>
+            <td th:text="${#dates.format(exam.examEndDate, 'dd/MMM/yyyy')}"></td>
+            <td th:text="${exam.resultDate != null ? #temporals.format(exam.resultDate, 'dd/MMM/yyyy') : ''}"></td>
             <td th:text="${exam.remarks}"></td>
             <td style="white-space: nowrap" class="text-center">
 
+              <a sms:access="ADMIN_EXAM_DATE:EDIT" class="btn btn-primary" title="Change dates" th:href="@{/admin/examination-details/edit/{uuid}(uuid=${exam.uuid})}"><i class="bi bi-pencil-square"></i></a>
               <button sms:access="ADMIN_EXAM_DATE:DELETE" class="btn btn-danger delete-btn" th:attr="data-item-id=${exam.uuid}"><i class="bi bi-trash3-fill"></i> </button>
             </td>
           </tr>

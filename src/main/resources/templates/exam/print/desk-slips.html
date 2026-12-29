@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="hi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="'Desk Slips - ' + ${gradeName}">Desk Slips</title>
+  <link rel="stylesheet" th:href="@{/css/exam-components.css}">
+  <link rel="stylesheet" th:href="@{/css/exam-print.css}">
+  <style>@page { size: A4 portrait; margin: 8mm; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <p th:text="${gradeName} + ' · ' + ${mediumName} + ' medium · ' + ${examName}"></p>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="sheet" th:each="page : ${pages}">
+  <div class="slips" th:classappend="'p' + ${perPage}">
+    <div class="slip" th:each="s : ${page}">
+      <div>
+        <h2 th:text="${hindi} ? 'डेस्क स्लिप' : 'Desk Slip'"></h2>
+        <div class="school" th:text="${headerView.name()}"></div>
+      </div>
+      <div><span th:text="${hindi} ? 'अनुक्रमांक (अंकों में) - ' : 'Roll No. (in figures) - '"></span><b class="roll" th:text="${s.student().rollNo()}"></b></div>
+      <div><span th:text="${hindi} ? 'अनुक्रमांक (शब्दों में) - ' : 'Roll No. (in words) - '"></span><b th:text="${s.words()}"></b></div>
+      <div><span th:text="${hindi} ? 'नाम - ' : 'Name - '"></span><b th:text="${s.student().name()}"></b></div>
+      <div><span th:text="${hindi} ? 'पिता का नाम - ' : 'Father - '"></span><b th:text="${s.student().fatherName()}"></b></div>
+      <div class="two">
+        <div><span th:text="${hindi} ? 'कक्षा - ' : 'Grade - '"></span><b th:text="${grade}"></b></div>
+        <div><span th:text="${hindi} ? 'वर्ग - ' : 'Section - '"></span><b th:text="${s.student().section()}"></b></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

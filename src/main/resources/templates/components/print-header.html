@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  The header printed on every report. Include with the branch's PrintHeaderView:
+    th:replace="~{components/print-header :: header(${headerView})}"
+  data-ph attributes let App Config > School Profile refresh the preview while typing.
+-->
+<div th:fragment="header(h)" class="print-header">
+  <img class="print-header-logo" data-ph="logo" th:src="${h.hasLogo()} ? @{/exam/print-logo}" alt="School logo"
+       th:classappend="${h.hasLogo()} ? '' : 'd-none'">
+  <div class="print-header-text">
+    <div class="print-header-name" data-ph="name" th:text="${h.name()}">School name</div>
+    <div class="print-header-sub" data-ph="subLine" th:text="${h.subLine()}"></div>
+    <div data-ph="address" th:text="${h.address()}"></div>
+    <div class="print-header-contact">
+      <span data-ph="phone" data-ph-prefix="Phone: " th:text="${h.phone().isEmpty()} ? '' : 'Phone: ' + ${h.phone()}"></span>
+      <span data-ph="email" data-ph-prefix="Email: " th:text="${h.email().isEmpty()} ? '' : 'Email: ' + ${h.email()}"></span>
+      <span data-ph="website" th:text="${h.website()}"></span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

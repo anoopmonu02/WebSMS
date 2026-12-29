@@ -422,6 +422,88 @@ public class RoleInitializer {
                     "View, add, edit, delete fine head master data");
 
             // ════════════════════════════════════════════════════════════════
+            // MODULE: EXAMINATION
+            // ════════════════════════════════════════════════════════════════
+
+            seed(screenRepo, "Global Settings", "Subjects",
+                    "GLOBAL_SUBJECT",
+                    "View, add, edit, delete subject master data");
+
+            seed(screenRepo, "Global Settings", "Paper Types",
+                    "GLOBAL_EXAM_PART",
+                    "View, add, edit, delete paper type master data");
+
+            seed(screenRepo, "Examination", "Grade & Division Scales",
+                    "EXAM_SCALE",
+                    "View, add, edit, delete grade and division scales");
+
+            seed(screenRepo, "Examination", "Wings",
+                    "EXAM_WING",
+                    "View, add, edit, delete grade wings");
+
+            seed(screenRepo, "Examination", "Grade Exam Setup",
+                    "EXAM_CLASS_SETUP",
+                    "Set the subjects, papers and marks of a grade for an exam");
+
+            seed(screenRepo, "Examination", "Exam Timetable",
+                    "EXAM_TIMETABLE",
+                    "Set the date and time of exam papers");
+            renameScreen(screenRepo, "EXAM_CLASS_SETUP", "Grade Exam Setup");
+
+            seed(screenRepo, "Examination", "Optional Subject Choice",
+                    "EXAM_SUBJECT_CHOICE",
+                    "Choose the optional subject of each student");
+
+            seed(screenRepo, "Examination", "Roll Numbers & Eligibility",
+                    "EXAM_ROLL_NUMBERS",
+                    "Give exam roll numbers and mark who may sit the exam");
+
+            seed(screenRepo, "Examination", "Marks Entry",
+                    "EXAM_MARKS",
+                    "Enter, upload and submit exam marks");
+            seed(screenRepo, "Examination", "Result Processing", "EXAM_RESULTS", "Work out totals, pass/fail, grades, division and rank");
+
+            seed(screenRepo, "Examination", "Exam Timetable Print",
+                    "EXAM_REPORT_TIMETABLE",
+                    "Print the exam timetable and write its notes");
+
+            seed(screenRepo, "Examination", "Exam Roll List",
+                    "EXAM_REPORT_ROLL_LIST",
+                    "Print the exam roll list");
+
+            seed(screenRepo, "Examination", "Admit Cards",
+                    "EXAM_REPORT_ADMIT_CARD",
+                    "Print admit cards");
+
+            seed(screenRepo, "Examination", "Desk Slips",
+                    "EXAM_REPORT_DESK_SLIP",
+                    "Print desk slips");
+
+            seed(screenRepo, "Examination", "Attendance Sheets",
+                    "EXAM_REPORT_ATTENDANCE_SHEET",
+                    "Print exam attendance sheets");
+
+            seed(screenRepo, "Examination", "Award Blanks",
+                    "EXAM_REPORT_AWARD_BLANK",
+                    "Print blank marks sheets");
+
+            seed(screenRepo, "Examination", "Report Cards",
+                    "EXAM_REPORT_CARD",
+                    "Print students' report cards");
+
+            seed(screenRepo, "Examination", "Mark Sheets",
+                    "EXAM_REPORT_MARK_SHEET",
+                    "Print entered marks question by question");
+
+            seed(screenRepo, "Examination", "Tabulation Register",
+                    "EXAM_REPORT_TABULATION",
+                    "Print the tabulation register");
+
+            seed(screenRepo, "Examination", "Result Analysis",
+                    "EXAM_REPORT_ANALYSIS",
+                    "Print pass percentage, subject-wise figures and toppers");
+
+            // ════════════════════════════════════════════════════════════════
             // MODULE: ADMIN — Admin Configuration
             // ════════════════════════════════════════════════════════════════
 

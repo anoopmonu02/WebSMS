@@ -1,0 +1,116 @@
+/* Class Exam Setup and Timetable. Colours come from the app's theme variables, so dark mode follows. */
+.xs-picker { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 200px) minmax(0, 160px); gap: 12px; padding: 14px 16px; margin-bottom: 16px;
+    background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); }
+.xs-picker label, .xs-field { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.xs-picker .form-select, .xs-field .form-control, .xs-field .form-select { font-weight: 500; }
+.xs-picker .form-select { font-size: .85rem; padding-top: .3rem; padding-bottom: .3rem; }
+.xs-loading { padding: 32px; text-align: center; color: var(--text-muted); }
+.xs-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); margin-bottom: 16px; }
+.xs-card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
+.xs-card-head h2 { font-size: 15px; font-weight: 800; margin: 0; color: var(--text-primary); }
+.xs-card-head small { display: block; font-weight: 500; color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+.xs-card-body { padding: 16px; }
+.xs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.xs-empty { color: var(--text-muted); font-size: 13px; margin: 0; }
+
+.xs-subject { border: 1px solid var(--border-color); border-radius: var(--radius-md); margin-bottom: 12px; overflow: hidden; }
+.xs-subject-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--body-bg); border-bottom: 1px solid var(--border-color); }
+.xs-num { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; background: var(--accent-light); color: var(--accent); }
+.xs-subject-head .form-select { max-width: 280px; font-weight: 700; }
+.xs-tag { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--accent-light); color: var(--accent); }
+.xs-tools { margin-left: auto; display: flex; gap: 4px; }
+.xs-subject.is-closed .xs-subject-head { border-bottom: 0; }
+.xs-brief { font-size: 12px; color: var(--text-muted); min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.xs-subject-body { padding: 12px; }
+.xs-options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
+.xs-options > .xs-field { width: 190px; }
+.xs-options > .xs-field.xs-narrow { width: 120px; }
+.xs-check { display: flex; align-items: center; gap: 6px; font-size: 13px; padding-bottom: 7px; margin: 0; }
+
+.xs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.xs-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); font-weight: 700; padding: 4px 6px; text-align: left; white-space: nowrap; }
+.xs-table td { padding: 4px 6px; vertical-align: middle; }
+.xs-table .form-control, .xs-table .form-select { min-width: 90px; }
+.xs-scroll { overflow-x: auto; }
+.xs-items { margin: 2px 0 8px; padding: 10px; border-left: 3px solid var(--accent); background: var(--body-bg); border-radius: var(--radius-sm); }
+.xs-item { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; }
+.xs-item .form-control:first-child { max-width: 220px; }
+.xs-item .form-control:nth-child(2) { max-width: 100px; }
+
+.xs-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 12px 16px; margin-bottom: 16px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-md, var(--shadow-sm)); }
+.xs-summary { font-weight: 700; color: var(--text-primary); font-size: 13.5px; }
+.xs-summary small { display: block; font-weight: 500; color: var(--text-muted); }
+.xs-list-head { padding: 12px 16px; font-weight: 800; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
+
+.xs-picker-two { grid-template-columns: minmax(0, 360px) minmax(0, 200px); }
+.xs-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.xs-filters > .form-select, .xs-filters > .form-control { width: auto; min-width: 170px; }
+.xs-filters > input[type="search"] { min-width: 260px; }
+.xs-inline { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.xs-list td { border-top: 1px solid var(--border-color); padding-top: 8px; padding-bottom: 8px; }
+.xs-list .xs-roll { font-weight: 800; font-size: 14px; }
+.xs-list tr.xs-stopped td { background: rgba(220, 53, 69, .07); }
+.xs-list select.xs-missing { border-color: #f0a020; }
+
+.xs-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin-bottom: 10px; }
+.xs-pick { display: flex; align-items: center; gap: 8px; padding: 7px 10px; margin: 0; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
+.xs-pick:hover { border-color: var(--accent); }
+.xs-pick .xs-done { margin-left: auto; color: var(--accent); }
+
+@media (max-width: 768px) {
+    .xs-picker, .xs-picker-two { grid-template-columns: 1fr; }
+    .xs-print-bar label, .xs-print-bar label.xs-exam { flex-basis: 100%; max-width: none; }
+    .xs-options > .xs-field, .xs-options > .xs-field.xs-narrow { width: 100%; }
+    .xs-subject-head { flex-wrap: wrap; }
+}
+
+/* Examination report selector pages */
+.xs-print-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; padding: 14px 16px; }
+.xs-print-bar label { display: flex; flex-direction: column; flex: 1 1 110px; gap: 4px; min-width: 0; max-width: 240px; margin: 0; font-size: 13px; font-weight: 600; }
+.xs-print-bar label.xs-exam { flex: 2 1 290px; max-width: 420px; }
+.xs-print-bar .btn { margin-left: auto; }
+/* Both forms share the card's one row. */
+.xs-bar-form { display: contents; }
+.rp-frame { display: block; width: 100%; height: 75vh; min-height: 420px; border: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: #e9ebef; }
+form.xs-card { padding: 14px 16px; }
+.xs-note-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+
+/* Student cell, the same on every exam screen. */
+.xs-student { display: flex; align-items: center; gap: 10px; text-align: left; }
+.xs-student strong { display: block; color: var(--text-primary); font-weight: 600; line-height: 1.35; }
+.xs-student small { display: block; color: var(--text-muted); font-size: .76rem; }
+.xs-avatar { position: relative; overflow: hidden; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 700; }
+.xs-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* One button size on the exam screens. Status cells and icon buttons keep their own shape. */
+.xs-app .btn:not(.mk-cell), .page-header-actions .btn, .page-header-actions .btn-cta, .xs-print-bar .btn, #rpPrint {
+    min-height: 34px; padding: 6px 14px; font-size: .82rem; font-weight: 600; line-height: 1.3; border-radius: var(--radius-sm);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.page-header-actions .btn-cta:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+/* Tabulation register table, to look like the student list. */
+.rp-register .list-table thead th { text-transform: none; letter-spacing: 0; font-size: .78rem; color: var(--text-primary); vertical-align: bottom; }
+.rp-register .list-table tbody td { font-size: .78rem; }
+.rp-register .list-cell small { display: block; color: var(--text-muted); font-size: .72rem; }
+.rp-register .list-avatar { position: relative; overflow: hidden; width: 32px; height: 32px; }
+.rp-register .list-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rp-register .list-avatar::before { content: attr(data-initials); }
+.rp-register .rp-tone0 { background: #0ea5e922; color: #0ea5e9; }
+.rp-register .rp-tone1 { background: #7c3aed22; color: #7c3aed; }
+.rp-register .rp-tone2 { background: #d9770622; color: #d97706; }
+.rp-register .rp-tone3 { background: #16a34a22; color: #16a34a; }
+.rp-register .rp-tone4 { background: #dc262622; color: #dc2626; }
+.rp-register .rp-tone5 { background: #0891b222; color: #0891b2; }
+
+/* Smaller tables on Marks Entry and Roll Numbers & Eligibility. */
+#mkApp .table, #rnApp .xs-table { font-size: .78rem; }
+#mkApp .table th, #rnApp .xs-table th { font-size: .76rem; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
+#mkApp .table .xs-student small, #rnApp .xs-table .xs-student small { font-size: .72rem; }
+#mkApp .table .xs-avatar, #rnApp .xs-table .xs-avatar { width: 28px; height: 28px; font-size: .64rem; }
+#mkApp .table .form-control, #mkApp .table .form-select, #rnApp .xs-table .form-control { font-size: .78rem; min-height: 28px; padding: 2px 8px; }
+#mkApp .table .btn { font-size: .76rem; min-height: 28px; padding: 3px 10px; }
+#rnApp .xs-list td { padding-top: 5px; padding-bottom: 5px; }
+#rnApp .xs-list .xs-roll { font-size: .8rem; }
