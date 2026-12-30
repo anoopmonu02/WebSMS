@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var h = XS.h, select = XS.select, icon = XS.icon;
   var query = '?exam=' + app.dataset.exam + '&grade=' + app.dataset.grade + '&medium=' + app.dataset.medium;
   var base = app.dataset.base;
-  var data, dues = null, month = '', changed = new Set(), search = '', bodyEl, countEl;
+  var data, dues = null, month = '', changed = new Set(), search = '', bodyEl, countEl, table = null, page = 0, length = 25;
   var ORDER = { SECTION_SR_NO: 'section, then S.R. No', SECTION_NAME: 'section, then name' };
 
   window.addEventListener('beforeunload', function (e) { if (changed.size) { e.preventDefault(); e.returnValue = ''; } });
@@ -41,14 +41,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function row(r) {
     var numbered = r.rollNo !== null;
-    var note = h('input.form-control.form-control-sm', { value: r.note || '', maxlength: '255', placeholder: r.eligible ? 'Note (optional)' : 'Reason', 'aria-label': 'Note for ' + r.name, disabled: !XS.can('edit') });
+    var note = h('input.form-control', { value: r.note || '', maxlength: '255', placeholder: r.eligible ? 'Note (optional)' : 'Reason', 'aria-label': 'Note for ' + r.name, disabled: !XS.can('edit') });
     note.addEventListener('input', function () { r.note = note.value; changed.add(r.studentId); summary(); });
     var box = h('input.form-check-input', { type: 'checkbox', role: 'switch', checked: r.eligible, 'aria-label': r.name + ' may sit the exam', disabled: !XS.can('edit') });
     var label = h('span.small', {}, r.eligible ? 'Yes' : 'No');
     var tr = h('tr' + (r.eligible ? '' : '.xs-stopped'), {},
         h('td.xs-roll', {}, numbered ? r.rollNo : '\u2014'),
-        h('td', {}, XS.student(r.studentId, r.name, r.fatherName, r.photo),
-            r.left ? h('span.badge.bg-warning.text-dark', {}, 'No longer in this grade') : null),
+        h('td', {}, r.name, r.left ? h('span.badge.bg-warning.text-dark.ms-1', {}, 'No longer in this grade') : null),
+        h('td', {}, r.fatherName),
         h('td', {}, r.section),
         h('td', {}, r.srNo),
         h('td', {}, money(r.studentId)),
@@ -70,11 +70,24 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function rows() {
-    var text = search.toLowerCase();
-    var list = data.rows.concat(data.waiting).filter(function (r) {
-      return !text || (r.name + ' ' + r.fatherName + ' ' + r.srNo + ' ' + (r.rollNo || '')).toLowerCase().indexOf(text) !== -1;
+    bodyEl.replaceChildren.apply(bodyEl, data.rows.concat(data.waiting).map(row));
+  }
+
+  /* Search, sorting and paging as on the other list pages. Page and search survive a redraw. */
+  function enhance() {
+    var $ = window.jQuery;
+    if (!$ || !$.fn.DataTable || !bodyEl.rows.length) { return; }
+    table = $(bodyEl.parentNode).DataTable({
+      pageLength: length, lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'All']],
+      order: [], autoWidth: false, search: { search: search },
+      columnDefs: [{ orderable: false, targets: [6, 7] }]
     });
-    bodyEl.replaceChildren.apply(bodyEl, list.map(row));
+    table.page(page).draw('page');
+  }
+  function forget() {
+    if (!table) { return; }
+    search = table.search(); page = table.page(); length = table.page.len();
+    table.destroy(); table = null;
   }
 
   function act(button, path, done) {
@@ -96,55 +109,57 @@ document.addEventListener('DOMContentLoaded', function () {
   function toolbar() {
     var actions = [];
     if (XS.can('edit')) {
-      var generate = h('button.btn.btn-sm.' + (data.rows.length ? 'btn-outline-danger' : 'btn-primary'), { type: 'button', disabled: !data.hasSetup },
+      var generate = h('button.btn.' + (data.rows.length ? 'btn-danger' : 'btn-success'), { type: 'button', disabled: !data.hasSetup },
           icon('bi-list-ol'), data.rows.length ? ' Number again' : ' Generate roll numbers');
       generate.addEventListener('click', function () {
         if (!data.rows.length) { act(generate, '/generate', 'Done'); return; }
-        SG.confirm({ title: 'Number this grade again?', message: 'Every student of this grade gets a new roll number. Admit cards already printed will no longer match. Eligibility marks are kept.', tone: 'danger', confirmText: 'Number again' })
-            .then(function (ok) { if (ok) { act(generate, '/generate', 'Done'); } });
+        if (window.confirm('Number this grade again? Every student gets a new roll number and admit cards already printed will no longer match. Eligibility marks are kept.')) {
+          act(generate, '/generate', 'Done');
+        }
       });
       actions.push(generate);
       if (data.rows.length && data.waiting.length) {
-        var fresh = h('button.btn.btn-sm.btn-primary', { type: 'button' }, icon('bi-person-plus'), ' Number new students (' + data.waiting.length + ')');
+        var fresh = h('button.btn.btn-primary', { type: 'button' }, icon('bi-person-plus'), ' Number new students (' + data.waiting.length + ')');
         fresh.addEventListener('click', function () { act(fresh, '/number-new', 'Done'); });
         actions.push(fresh);
       }
     }
     if (data.rows.length) {
-      actions.push(h('a.btn.btn-sm.btn-light.border', { href: base + '/print' + query, target: '_blank', rel: 'noopener' }, icon('bi-printer'), ' Print roll list'));
+      actions.push(h('a.btn.btn-info', { href: base + '/print' + query, target: '_blank', rel: 'noopener' }, icon('bi-printer'), ' Print roll list'));
     }
     return actions;
   }
 
   function draw() {
     var y = window.scrollY;
+    forget();
     var notices = [];
     if (!data.hasSetup) {
       notices.push(h('div.alert.alert-info', {}, 'Save the ', h('a', { href: base.replace(/rolls$/, 'setup') + query }, 'Grade Exam Setup'), ' of this grade first. It holds the first roll number.'));
     }
     if (dues && dues.problem) { notices.push(h('div.alert.alert-warning', {}, dues.problem)); }
-    var searchBox = h('input.form-control.form-control-sm', { type: 'search', placeholder: 'Search roll no., name or S.R. No.', value: search, 'aria-label': 'Search students' });
-    searchBox.addEventListener('input', function () { search = searchBox.value; rows(); });
-    var filters = h('div.xs-filters', {}, searchBox,
-        dues && dues.months.length ? h('label.xs-inline', {}, 'Dues up to',
-            select('form-select.form-select-sm', month, dues.months.map(function (m) { return [String(m.id), m.name]; }),
-                function (v) { month = v; loadDues(); draw(); })) : null);
+    var filters = dues && dues.months.length ? h('div.xs-filters', {}, h('label.xs-inline', {}, 'Dues up to',
+        select('form-select', month, dues.months.map(function (m) { return [String(m.id), m.name]; }),
+            function (v) { month = v; loadDues(); draw(); }))) : null;
     bodyEl = h('tbody', {});
     countEl = h('div.xs-summary', { 'aria-live': 'polite' });
-    var saveButton = h('button.btn.btn-primary', { type: 'button' }, icon('bi-check-lg'), ' Save eligibility');
+    var saveButton = h('button.btn.btn-primary', { type: 'button' }, icon('bi-save2-fill'), ' Save eligibility');
     saveButton.addEventListener('click', function () { save(saveButton); });
     var hint = data.hasSetup ? 'Starts at ' + data.rollNoStart + ', numbered by ' + ORDER[data.order] + '.' : null;
-    var table = data.rows.length + data.waiting.length
-        ? h('div.xs-scroll', {}, h('table.xs-table.xs-list', {},
-            h('thead', {}, h('tr', {}, ['Roll no.', 'Student', 'Section', 'S.R. No.', 'Fee due', 'May sit', 'Note'].map(function (t) { return h('th', {}, t); }))),
+    var tableBox = data.rows.length + data.waiting.length
+        ? h('div.table-responsive', {}, h('table.table.table-bordered.table-striped.table-hover.table-sm.align-middle', { style: 'width:100%' },
+            h('thead', {}, h('tr', {}, ['Roll no.', 'Student', 'Father Name', 'Section', 'S.R. No.', 'Fee due', 'May sit', 'Note'].map(function (t) { return h('th', {}, t); }))),
             bodyEl))
         : h('p.xs-empty', {}, 'This grade has no active students in this session.');
     app.replaceChildren.apply(app, notices.concat([
-        h('div.xs-card', {},
-            h('div.xs-card-head', {}, h('h2', {}, 'Students', hint ? h('small', {}, hint) : null), h('div.d-flex.gap-2.flex-wrap', {}, toolbar())),
-            h('div.xs-card-body', {}, filters, table)),
+        h('div.mb-4', {},
+            h('div.card-header.d-flex.justify-content-between.align-items-center.flex-wrap.gap-2', {}, h('span.fs-5', {}, 'Students'), h('div.d-flex.gap-2.flex-wrap', {}, toolbar())),
+            h('hr.mt-2', {}),
+            hint ? h('div.form-text.mb-2', {}, hint) : null,
+            h('div', {}, filters, tableBox)),
         h('div.xs-bar', {}, countEl, XS.can('edit') && data.rows.length ? saveButton : h('span'))]));
     rows();
+    enhance();
     summary();
     window.scrollTo(0, y);
   }

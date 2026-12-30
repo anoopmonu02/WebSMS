@@ -31,6 +31,11 @@ public class ExamResultRun extends ExamEntity {
     @Column(length = 64)
     private String signature;
 
+    /** Set when an admin publishes these results to the parent app; cleared when they are processed again. */
+    private LocalDateTime publishedAt;
+    @Column(length = 100)
+    private String publishedBy;
+
     @Version
     private long version;
 

@@ -41,7 +41,7 @@ public class GradeScaleService {
         }
         scale.setScaleName(name);
         scale.setScaleType(form.getScaleType());
-        scale.setActive(form.isActive());
+        scale.setActive(true); // no status on screen, so a saved row is always usable
         scale.getBands().clear();
         int order = 1;
         for (BandInput input : bands) {

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       xmlns:sms="http://www.smsweb.com/thymeleaf"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{base::Layout(~{::section})}">
 <head>
   <meta charset="UTF-8">
@@ -10,55 +11,52 @@
 <section>
   <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
   <link type="text/css" rel="stylesheet" th:href="@{/css/exam-setup.css}"/>
-  <link type="text/css" rel="stylesheet" th:href="@{/css/exam-list-table.css}"/>
   <link type="text/css" rel="stylesheet" th:href="@{/css/exam-results.css}"/>
-  <div class="container-fluid px-3">
+  <div class="container-fluid px-3 xs-std">
     <div class="row mt-2">
       <div class="col-12">
-        <div class="page-header page-header-row list-page-header">
-          <div>
-            <h1 class="page-header-title">Result Processing</h1>
-            <div class="page-header-subtitle">Totals, percentage, pass or fail, grades, division and rank, from the submitted marks.</div>
-          </div>
-          <div class="page-header-actions" id="rsActions"></div>
-        </div>
+        <div class="card-header fs-3">Result Processing</div>
+        <hr/>
 
         <div class="alert alert-warning" th:unless="${hasBranch}">Your login is not linked to a branch and session, so there is nothing to show here.</div>
 
-        <form class="xs-picker" method="get" th:if="${hasBranch}" id="xsPicker">
-          <label>Exam
-            <select class="form-select" name="exam" required>
+        <form class="row" method="get" th:if="${hasBranch}" id="xsPicker">
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="pickExam">Exam</label>
+            <select class="form-select" id="pickExam" name="exam" required>
               <option value="">Select exam</option>
               <option th:each="e : ${exams}" th:value="${e.id()}" th:text="${e.name()}" th:selected="${e.id() == examId}"></option>
             </select>
-          </label>
-          <label>Medium
-            <select class="form-select" name="medium" required>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="pickMedium">Medium</label>
+            <select class="form-select" id="pickMedium" name="medium" required>
               <option value="">Select medium</option>
               <option th:each="m : ${mediums}" th:value="${m.id}" th:text="${m.mediumName}" th:selected="${m.id == mediumId}"></option>
             </select>
-          </label>
-          <label>Grade
-            <select class="form-select" name="grade" required>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="pickGrade">Grade</label>
+            <select class="form-select" id="pickGrade" name="grade" required>
               <option value="">Select grade</option>
               <option th:each="g : ${grades}" th:value="${g.id}" th:text="${g.gradeName}" th:selected="${g.id == gradeId}"></option>
             </select>
-          </label>
+          </div>
         </form>
         <div class="alert alert-info" th:if="${hasBranch and #lists.isEmpty(exams)}">No exam is added for this session yet. <a th:href="@{/admin/examinations-date}">Add it in Exam Details</a> first.</div>
 
         <div th:if="${hasBranch and examId != null and gradeId != null and mediumId != null}">
+          <div class="d-flex justify-content-end gap-2 mb-3" id="rsActions"></div>
           <div id="rsApp" class="xs-app" th:attr="data-exam=${examId},data-grade=${gradeId},data-medium=${mediumId},data-base=@{/exam/results},data-photos=@{/student/images/}">
             <div class="xs-loading"><span class="spinner-border spinner-border-sm me-2"></span>Loading…</div>
           </div>
-          <div class="d-none" id="xsAccess"><span sms:access="EXAM_RESULTS:EDIT" data-can="edit"></span></div>
+          <div class="d-none" id="xsAccess"><span sms:access="EXAM_RESULTS:EDIT" data-can="edit"></span><th:block sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')"><span sms:access="EXAM_RESULTS:EDIT" data-can="publish"></span></th:block></div>
         </div>
         <div class="alert alert-light border" th:if="${hasBranch and (examId == null or gradeId == null or mediumId == null)}">Choose an exam, medium and grade to see results.</div>
       </div>
     </div>
   </div>
   <script th:src="@{/js/exam-ui.js}"></script>
-  <script th:src="@{/js/exam-list-table.js}"></script>
   <script th:src="@{/js/exam-results.js}"></script>
 </section>
 </body>

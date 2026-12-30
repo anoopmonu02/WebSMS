@@ -15,7 +15,9 @@ final class ExamActions {
     static boolean run(RedirectAttributes ra, String success, String conflict, Runnable action) {
         try {
             action.run();
-            ra.addFlashAttribute("success", success);
+            if (success != null) {
+                ra.addFlashAttribute("success", success);
+            }
             return true;
         } catch (IllegalArgumentException e) {
             ra.addFlashAttribute("error", e.getMessage());

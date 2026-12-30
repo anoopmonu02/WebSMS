@@ -6,7 +6,7 @@
 -- ON DELETE CASCADE rules and default values that are written here.
 --
 -- Safe to run again. Works on MySQL 5.7 and 8.
--- Adds 23 new tables and 5 new columns. Nothing is renamed or removed.
+-- Adds 23 new tables, and 4 new columns on the examination and exam_details tables. Nothing is renamed or removed.
 -- Take a database backup first.
 -- ============================================================================
 
@@ -424,6 +424,8 @@ CREATE TABLE IF NOT EXISTS exam_result_run (
     processed_by    VARCHAR(100) NOT NULL,
     processed_at    DATETIME(6)  NOT NULL,
     signature       VARCHAR(64)  NOT NULL,
+    published_at    DATETIME(6)  NULL,
+    published_by    VARCHAR(100) NULL,
     version         BIGINT       NOT NULL DEFAULT 0,
     creation_date   DATETIME(6)  NULL,
     last_updated    DATETIME(6)  NULL,
@@ -495,4 +497,19 @@ CREATE TABLE IF NOT EXISTS exam_result_paper (
 SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
                  AND TABLE_NAME = 'print_header' AND COLUMN_NAME = 'stamp_file') = 0,
     'ALTER TABLE print_header ADD COLUMN stamp_file VARCHAR(255) NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- ============================================================================
+-- Stage 8: publish results to the parent app
+-- ============================================================================
+
+-- For a database where exam_result_run was created before these two columns existed.
+SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                 AND TABLE_NAME = 'exam_result_run' AND COLUMN_NAME = 'published_at') = 0,
+    'ALTER TABLE exam_result_run ADD COLUMN published_at DATETIME(6) NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                 AND TABLE_NAME = 'exam_result_run' AND COLUMN_NAME = 'published_by') = 0,
+    'ALTER TABLE exam_result_run ADD COLUMN published_by VARCHAR(100) NULL', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

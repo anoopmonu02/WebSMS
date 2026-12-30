@@ -5,7 +5,9 @@ import com.smsweb.sms.controllers.BaseController;
 import com.smsweb.sms.models.admin.AcademicYear;
 import com.smsweb.sms.models.admin.School;
 import com.smsweb.sms.models.permission.AccessType;
+import com.smsweb.sms.models.student.AcademicStudent;
 import com.smsweb.sms.services.exam.*;
+import com.smsweb.sms.services.mobile.PushNotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -30,9 +33,12 @@ public class ExamResultController extends BaseController {
     private final ExamLookup lookup;
     private final ExamResultService results;
 
-    public ExamResultController(ExamLookup lookup, ExamResultService results) {
+    private final PushNotificationService push;
+
+    public ExamResultController(ExamLookup lookup, ExamResultService results, PushNotificationService push) {
         this.lookup = lookup;
         this.results = results;
+        this.push = push;
     }
 
     @CheckAccess(screen = "EXAM_RESULTS", type = AccessType.VIEW)
@@ -69,6 +75,37 @@ public class ExamResultController extends BaseController {
         return answer(() -> {
             int count = results.process(scope(model, exam, grade, medium), login.getName());
             return Map.of("message", "Results processed for " + count + " student(s).");
+        });
+    }
+
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')")
+    @CheckAccess(screen = "EXAM_RESULTS", type = AccessType.EDIT)
+    @PostMapping("/publish")
+    @ResponseBody
+    public ResponseEntity<Object> publish(@RequestParam Long exam, @RequestParam Long grade, @RequestParam Long medium,
+                                          Authentication login, Model model) {
+        return answer(() -> {
+            ExamMarkService.Scope scope = scope(model, exam, grade, medium);
+            /* Sent after the publish is committed; a failed push never undoes it. */
+            List<AcademicStudent> students = results.publish(scope, login.getName());
+            if (!students.isEmpty()) {
+                push.sendToStudents(students, "Result Declared",
+                        "Your " + scope.exam().getExamination().getExaminationName() + " result has been declared.",
+                        PushNotificationService.TYPE_RESULT);
+            }
+            return Map.of("message", "Results are now visible in the parent app.");
+        });
+    }
+
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')")
+    @CheckAccess(screen = "EXAM_RESULTS", type = AccessType.EDIT)
+    @PostMapping("/unpublish")
+    @ResponseBody
+    public ResponseEntity<Object> unpublish(@RequestParam Long exam, @RequestParam Long grade, @RequestParam Long medium,
+                                            Model model) {
+        return answer(() -> {
+            results.unpublish(scope(model, exam, grade, medium));
+            return Map.of("message", "Results are hidden from the parent app.");
         });
     }
 

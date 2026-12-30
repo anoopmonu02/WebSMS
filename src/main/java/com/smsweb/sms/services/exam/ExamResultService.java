@@ -40,7 +40,7 @@ public class ExamResultService {
     public ResultData.Page page(ExamMarkService.Scope scope) {
         Optional<ExamClassScheme> scheme = marks.scheme(scope);
         if (scheme.isEmpty()) {
-            return new ResultData.Page(false, List.of(), false, false, null, null, 0, List.of(), List.of(), Map.of());
+            return new ResultData.Page(false, List.of(), false, false, null, null, 0, List.of(), List.of(), Map.of(), null, null);
         }
         Computed now = compute(scope, scheme.get());
         Optional<ExamResultRun> run = run(scope);
@@ -50,7 +50,9 @@ public class ExamResultService {
                 run.map(r -> !r.getSignature().equals(signature(now.students()))).orElse(false),
                 run.map(ExamResultRun::getProcessedBy).orElse(null),
                 run.map(r -> WHEN.format(r.getProcessedAt())).orElse(null),
-                now.notCounted(), columns(scheme.get(), stored), stored, run.map(ExamResultService::photos).orElse(Map.of()));
+                now.notCounted(), columns(scheme.get(), stored), stored, run.map(ExamResultService::photos).orElse(Map.of()),
+                run.map(ExamResultRun::getPublishedBy).orElse(null),
+                run.map(ExamResultRun::getPublishedAt).map(WHEN::format).orElse(null));
     }
 
     private static Map<Long, String> photos(ExamResultRun run) {
@@ -83,6 +85,9 @@ public class ExamResultService {
             fresh.setMediumId(scope.mediumId());
             return fresh;
         });
+        /* New figures must be checked and published again before parents see them. */
+        run.setPublishedAt(null);
+        run.setPublishedBy(null);
         run.setProcessedBy(user);
         run.setProcessedAt(LocalDateTime.now());
         run.setSignature(signature(now.students()));
@@ -95,6 +100,39 @@ public class ExamResultService {
         now.students().forEach(s -> run.getResults().add(entity(run, byId.get(s.studentId()), s)));
         runs.save(run);
         return now.students().size();
+    }
+
+    /**
+     * Makes the processed results visible in the parent app.
+     * Returns the students to notify; nothing is returned if they were already published.
+     */
+    @Transactional
+    public List<AcademicStudent> publish(ExamMarkService.Scope scope, String user) {
+        ExamResultRun run = processed(scope);
+        if (run.getPublishedAt() != null) {
+            return List.of();
+        }
+        ExamClassScheme scheme = marks.scheme(scope)
+                .orElseThrow(() -> new IllegalArgumentException("This grade has no exam setup yet."));
+        Computed now = compute(scope, scheme);
+        if (!now.blockers().isEmpty() || !run.getSignature().equals(signature(now.students()))) {
+            throw new IllegalArgumentException("Marks, students or the grade setup changed. Process the results again before publishing.");
+        }
+        run.setPublishedAt(LocalDateTime.now());
+        run.setPublishedBy(user);
+        return run.getResults().stream().map(ExamResult::getStudent).toList();
+    }
+
+    /** Hides the results from the parent app again. */
+    @Transactional
+    public void unpublish(ExamMarkService.Scope scope) {
+        ExamResultRun run = processed(scope);
+        run.setPublishedAt(null);
+        run.setPublishedBy(null);
+    }
+
+    private ExamResultRun processed(ExamMarkService.Scope scope) {
+        return run(scope).orElseThrow(() -> new IllegalArgumentException("Process the results first."));
     }
 
     private Computed compute(ExamMarkService.Scope scope, ExamClassScheme scheme) {

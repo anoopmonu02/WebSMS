@@ -12,26 +12,30 @@
     <hr/>
     <p class="fw-semibold" th:text="${exam.examination.examinationName}"></p>
     <form th:action="@{/admin/examination-details/update/{uuid}(uuid=${exam.uuid})}" method="post">
+      <div class="col-md-9">
       <div class="row g-2">
-        <div class="col-md-3">
+        <div class="col-md-4">
           <label class="form-label" for="examStartDate">Start Date</label>
           <input type="text" class="form-control exam-date" id="examStartDate" name="examStartDate" required
                  th:value="${#dates.format(exam.examDeclaredDate, 'dd/MMM/yyyy')}"/>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-4">
           <label class="form-label" for="examEndDate">End Date</label>
           <input type="text" class="form-control exam-date" id="examEndDate" name="examEndDate"
                  th:value="${#dates.format(exam.examEndDate, 'dd/MMM/yyyy')}"/>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-4">
           <label class="form-label" for="resultDate">Result Date (optional)</label>
           <input type="text" class="form-control exam-date" id="resultDate" name="resultDate"
                  th:value="${exam.resultDate != null ? #temporals.format(exam.resultDate, 'dd/MMM/yyyy') : ''}"/>
         </div>
       </div>
       <hr/>
+      <div class="text-center">
       <a class="btn btn-info" th:href="@{/admin/examinations-date}"><i class="bi bi-arrow-left-circle-fill"></i> Back to List</a>
       <button type="submit" class="btn btn-primary"><i class="bi bi-save2-fill"></i> Save</button>
+      </div>
+      </div>
     </form>
   </div>
   <link type="text/css" rel="stylesheet" th:href="@{/css/flatpickr.min.css}"/>

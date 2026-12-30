@@ -105,12 +105,14 @@ form.xs-card { padding: 14px 16px; }
 .rp-register .rp-tone4 { background: #dc262622; color: #dc2626; }
 .rp-register .rp-tone5 { background: #0891b222; color: #0891b2; }
 
-/* Smaller tables on Marks Entry and Roll Numbers & Eligibility. */
-#mkApp .table, #rnApp .xs-table { font-size: .78rem; }
-#mkApp .table th, #rnApp .xs-table th { font-size: .76rem; text-transform: none; letter-spacing: 0; color: var(--text-primary); }
-#mkApp .table .xs-student small, #rnApp .xs-table .xs-student small { font-size: .72rem; }
-#mkApp .table .xs-avatar, #rnApp .xs-table .xs-avatar { width: 28px; height: 28px; font-size: .64rem; }
-#mkApp .table .form-control, #mkApp .table .form-select, #rnApp .xs-table .form-control { font-size: .78rem; min-height: 28px; padding: 2px 8px; }
-#mkApp .table .btn { font-size: .76rem; min-height: 28px; padding: 3px 10px; }
-#rnApp .xs-list td { padding-top: 5px; padding-bottom: 5px; }
-#rnApp .xs-list .xs-roll { font-size: .8rem; }
+/* Restyled exam screens, in the same sizes as the rest of the app (14px text, 34px fields and buttons). */
+.xs-std .xs-field { font-size: 14px; font-weight: 400; color: var(--text-primary); gap: 7px; }
+.xs-std .xs-field .form-control, .xs-std .xs-field .form-select, .xs-std .xs-subject-head .form-select { font-weight: 400; }
+.xs-std .xs-app .btn { font-size: 14px; font-weight: 500; }
+.xs-std .table .form-control, .xs-std .table .form-select { min-width: 90px; }
+.xs-std .xs-check { font-size: 14px; }
+.xs-std .xs-bar { justify-content: center; flex-direction: column; text-align: center; }
+.xs-std .xs-options > .xs-field.xs-narrow { width: 160px; }
+@media (max-width: 768px) { .xs-std .xs-options > .xs-field.xs-narrow { width: 100%; } }
+.xs-std .table th small { display: block; font-weight: 400; color: var(--text-muted); }
+.xs-std .xs-bar .btn, .xs-std .mk-toolbar .btn { min-height: 34px; font-size: 14px; }

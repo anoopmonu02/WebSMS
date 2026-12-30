@@ -18,6 +18,7 @@
 </div>
 <div class="sheet rc" th:each="c : ${report.cards()}">
   <div class="rc-frame">
+    <img class="rc-watermark" th:if="${headerView.hasLogo()}" th:src="@{/exam/print-logo}" alt="">
     <div class="rc-head">
       <img th:if="${headerView.hasLogo()}" th:src="@{/exam/print-logo}" alt="">
       <div>
@@ -87,12 +88,10 @@
 
     <table class="rc-box rc-signs">
       <tr>
-        <td th:each="label, box : ${signLabels}">
-          <img class="rc-stamp" th:if="${box.index == stampAt}" th:src="@{/exam/print-stamp}" alt=""><span th:text="${label}"></span>
+        <td th:each="label, box : ${signLabels}" th:classappend="${box.index == guardianAt} ? 'rc-guardian' : ''">
+          <img class="rc-stamp" th:if="${box.index == stampAt}" th:src="@{/exam/print-stamp}" alt=""><span th:text="${box.index == guardianAt} ? ${label} + '. -' : ${label}"></span>
+          <div class="rc-mob" th:if="${box.index == guardianAt}">Mobile No. -</div>
         </td>
-      </tr>
-      <tr class="rc-mobile">
-        <td th:attr="colspan=${#lists.size(signLabels)}">Mobile No.</td>
       </tr>
     </table>
 

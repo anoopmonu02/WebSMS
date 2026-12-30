@@ -9,8 +9,6 @@ document.addEventListener('DOMContentLoaded', function () {
   var query = '?exam=' + app.dataset.exam + '&grade=' + app.dataset.grade + '&medium=' + app.dataset.medium;
   var data, table = null, section = '', only = '';
 
-  /* A photo that cannot be loaded leaves the initials behind it showing. */
-  app.addEventListener('error', function (e) { if (e.target.tagName === 'IMG') { e.target.remove(); } }, true);
 
   function load() {
     return XS.request(base + '/data' + query).then(function (d) { data = d; draw(); })
@@ -18,10 +16,19 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function process(button) {
-    if (data.processed && !window.confirm('Process again? The earlier results of this grade are replaced.')) { return; }
+    if (data.processed && !window.confirm('Process again? The earlier results of this grade are replaced.'
+        + (data.publishedAt ? ' They are also removed from the parent app until you publish again.' : ''))) { return; }
     button.disabled = true;
     button.replaceChildren(h('span.spinner-border.spinner-border-sm'), ' Processing\u2026');
     XS.post(base + '/process' + query).then(function (r) { toastr.success(r.message); return load(); })
+        .catch(function (e) { toastr.error(e.message); draw(); });
+  }
+
+  function publish(button, on) {
+    if (!window.confirm(on ? 'Publish these results? Parents can see them in the app and get a notification.'
+        : 'Unpublish? Parents will no longer see these results in the app.')) { return; }
+    button.disabled = true;
+    XS.post(base + (on ? '/publish' : '/unpublish') + query).then(function (r) { toastr.success(r.message); return load(); })
         .catch(function (e) { toastr.error(e.message); draw(); });
   }
 
@@ -35,13 +42,22 @@ document.addEventListener('DOMContentLoaded', function () {
     var blocked = data.blockers.length > 0;
     if (XS.can('edit')) {
       var fresh = data.processed && !data.outOfDate;
-      var button = h(fresh ? 'button.btn.btn-outline-primary' : 'button.btn-cta', { type: 'button', disabled: blocked,
+      var button = h(fresh ? 'button.btn.btn-primary' : 'button.btn.btn-success', { type: 'button', disabled: blocked,
         title: blocked ? 'See what is still pending below' : null, onclick: function () { process(button); } },
           icon(data.processed ? 'bi-arrow-repeat' : 'bi-play-fill'), data.processed ? ' Process again' : ' Process results');
       actions.appendChild(button);
     }
+    if (data.processed && XS.can('publish')) {
+      var on = !data.publishedAt;
+      var publishButton = h(on ? 'button.btn.btn-success' : 'button.btn.btn-outline-danger', { type: 'button',
+        disabled: on && (blocked || data.outOfDate), onclick: function () { publish(publishButton, on); } },
+          icon(on ? 'bi-send-fill' : 'bi-eye-slash-fill'), on ? ' Publish to parent app' : ' Unpublish');
+      actions.appendChild(publishButton);
+    }
     var parts = [h('div.rs-status', {}, icon(data.processed ? 'bi-check-circle-fill' : 'bi-hourglass-split'),
-        data.processed ? 'Processed on ' + data.processedAt + ' by ' + data.processedBy + '.' : 'Not processed yet.')];
+        data.processed ? 'Processed on ' + data.processedAt + ' by ' + data.processedBy + '.' : 'Not processed yet.',
+        !data.processed ? '' : data.publishedAt ? ' Published to the parent app on ' + data.publishedAt + ' by ' + data.publishedBy + '.'
+            : ' Not published: parents cannot see it yet.')];
     if (blocked) {
       parts.push(h('div.alert.alert-warning', {}, h('strong', {}, 'Before results can be processed:'),
           h('ul.mb-0', {}, data.blockers.slice(0, 30).map(function (b) { return h('li', {}, b); })),
@@ -71,30 +87,21 @@ document.addEventListener('DOMContentLoaded', function () {
     }));
   }
 
-  /* Search, filters, export, table and page footer in one card, like the other list pages. */
+  /* Filters above, then the table with search, export and paging as on the other list pages. */
   function card() {
     var names = {};
     data.students.forEach(function (s) { names[s.section] = true; });
-    return h('div.list-table-card.mb-3', {},
-        h('div.config-list-toolbar.list-page-toolbar.rs-toolbar', {},
-            h('div.config-search-wrap', {}, icon('bi-search'), h('input.form-control.form-control-sm', { type: 'text',
-              id: 'rsSearch', placeholder: 'Search by name, roll no, SR no\u2026', 'aria-label': 'Search' })),
-            XS.select('form-select.form-select-sm', section, [['', 'All sections']].concat(Object.keys(names).sort().map(function (n) {
+    return h('div.mb-4', {},
+        h('div.xs-filters', {},
+            XS.select('form-select', section, [['', 'All sections']].concat(Object.keys(names).sort().map(function (n) {
               return [n, 'Section ' + n];
             })), function (v) { section = v; refill(); }, { 'aria-label': 'Section' }),
-            XS.select('form-select.form-select-sm', only, [['', 'All students'], ['PASS', 'Passed'], ['FAIL', 'Failed'],
-              ['ABSENT', 'Absent'], ['RANK', 'Rank holders']], function (v) { only = v; refill(); }, { 'aria-label': 'Result' }),
-            h('div.list-export-slot', { id: 'rsExport' })),
-        h('table.table.table-sm.list-table', { id: 'rs-list', style: 'width:100%' }, h('thead', {}, h('tr', {},
+            XS.select('form-select', only, [['', 'All students'], ['PASS', 'Passed'], ['FAIL', 'Failed'],
+              ['ABSENT', 'Absent'], ['RANK', 'Rank holders']], function (v) { only = v; refill(); }, { 'aria-label': 'Result' })),
+        h('table.table.table-bordered.table-striped.table-hover.table-sm', { id: 'rs-list', style: 'width:100%' }, h('thead', {}, h('tr', {},
             columns().map(function (c) {
-              return h(c.left ? 'th.rs-left' : 'th', {}, c.title, c.note ? [' ', h('small', {}, c.note)] : null);
-            })))),
-        h('div.list-table-footer', {},
-            h('div.list-footer-left', {},
-                h('label.list-length-label', {}, 'Rows per page', h('select.list-length-select', { id: 'rsLength' },
-                    [5, 10, 25, 50, 100].map(function (n) { return h('option', { value: n, selected: n === 25 }, n); }))),
-                h('span.list-page-info', { id: 'rsInfo' })),
-            h('div.list-pagination', { id: 'rsPages' })));
+              return h('th', {}, c.title, c.note ? [' ', h('small', {}, c.note)] : null);
+            })))));
   }
 
   function number(v) { return v === null || v === undefined ? '' : String(Number(v)); }
@@ -113,8 +120,8 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     var list = [
       plain('Roll No', function (s) { return s.rollNo; }),
-      plain('Student', function (s) { return s.name; }, { left: true, html: studentCell }),
-      plain('Father Name', function (s) { return s.fatherName; }, { hidden: true }),
+      plain('Student', function (s) { return s.name; }),
+      plain('Father Name', function (s) { return s.fatherName; }),
       plain('S.R. No', function (s) { return s.srNo; }, { hidden: true }),
       plain('Section', function (s) { return s.section; })
     ];
@@ -149,10 +156,6 @@ document.addEventListener('DOMContentLoaded', function () {
     return list;
   }
 
-  function studentCell(s) {
-    return XS.student(s.studentId, s.name, s.fatherName, data.photos[s.studentId]).outerHTML;
-  }
-
   function visible() {
     return data.students.filter(function (s) {
       return (!section || s.section === section) && (!only || (only === 'RANK' ? s.rank : s.result === only));
@@ -172,35 +175,35 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function buildTable() {
     var list = columns();
-    table = initListDataTable({
-      tableSelector: '#rs-list', searchInputSelector: '#rsSearch', exportSlotSelector: '#rsExport',
-      lengthSelectSelector: '#rsLength', pageInfoSelector: '#rsInfo', paginationSelector: '#rsPages',
-      itemLabel: 'students',
-      exportTitle: 'Results - ' + selected('exam').replace(/\s*\(.*\)$/, '') + ' - Grade ' + selected('grade') + ' - ' + selected('medium'),
-      exportColumns: list.map(function (c, i) { return i; }),
-      pdfOrientation: 'landscape',
-      pdfPageSize: list.length > 16 ? 'A3' : 'A4',
-      /* The file gets the plain value, and text is never read as a spreadsheet formula. */
-      exportBodyFormat: function (cell, row, column) {
-        var value = list[column].text(table.row(row).data());
-        value = value === null || value === undefined ? '' : String(value);
-        return /^[=+\-@\t\r]/.test(value) ? '\'' + value : value;
-      },
-      dtOptions: {
-        data: visible(),
-        scrollX: true,
-        autoWidth: false,
-        order: [[only === 'RANK' ? list.length - 1 : 0, 'asc']],
-        columns: list.map(function (c) {
-          return { data: null, visible: !c.hidden, className: c.left ? 'rs-left' : '', render: function (s, type) {
-            return type === 'display' ? c.html(s) : type === 'sort' ? c.sort(s) : c.text(s);
-          } };
-        })
-      }
+    var title = 'Results - ' + selected('exam').replace(/\s*\(.*\)$/, '') + ' - Grade ' + selected('grade') + ' - ' + selected('medium');
+    /* The file gets the plain value, and text is never read as a spreadsheet formula. */
+    function exported(value, row, column) {
+      var text = list[column].text(table.row(row).data());
+      text = text === null || text === undefined ? '' : String(text);
+      return /^[=+\-@\t\r]/.test(text) ? '\'' + text : text;
+    }
+    function button(type, color, iconClass, name, extra) {
+      return Object.assign({ extend: type, className: color, title: title, titleAttr: name, text: '<i class="bi ' + iconClass + '"></i>',
+        exportOptions: { columns: list.map(function (c, i) { return i; }), format: { body: exported } } }, extra || {});
+    }
+    table = window.jQuery('#rs-list').DataTable({
+      data: visible(),
+      scrollX: true,
+      autoWidth: false,
+      order: [[only === 'RANK' ? list.length - 1 : 0, 'asc']],
+      pageLength: 25,
+      lengthMenu: [[5, 10, 25, 50, 100, -1], [5, 10, 25, 50, 100, 'All']],
+      layout: { top1Start: { buttons: { dom: { button: { className: 'btn' } }, buttons: [
+        button('excelHtml5', 'btn-success', 'bi-file-excel-fill', 'Excel'),
+        button('csvHtml5', 'btn-info', 'bi-filetype-csv', 'CSV'),
+        button('pdfHtml5', 'btn-danger', 'bi-file-pdf-fill', 'PDF', { orientation: 'landscape', pageSize: list.length > 16 ? 'A3' : 'A4' })
+      ] } } },
+      columns: list.map(function (c) {
+        return { data: null, render: function (s, type) {
+          return type === 'display' ? c.html(s) : type === 'sort' ? c.sort(s) : c.text(s);
+        } };
+      })
     });
-    /* The exports cover every row; the shared print button would print only the page on screen. */
-    var print = document.querySelector('#rsExport button[title="Print"]');
-    if (print) { print.remove(); }
   }
 
   load();
