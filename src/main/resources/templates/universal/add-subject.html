@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title>Add Subject</title>
+</head>
+<body>
+<section>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-md-6 offset-md-1">
+        <div class="card-header fs-3">Subject Form</div>
+        <hr/>
+        <div class="form pt-3">
+          <form th:action="@{/universal/subject}" method="post">
+            <div class="mb-3">
+              <label for="subjectName" class="form-label">Subject Name</label>
+              <input type="text" class="form-control" id="subjectName" name="subjectName" th:value="${subject.subjectName}" maxlength="100" autocomplete="off" placeholder="Hindi" required>
+            </div>
+            <div class="mb-3">
+              <label for="shortName" class="form-label">Short Name</label>
+              <input type="text" class="form-control" id="shortName" name="shortName" th:value="${subject.shortName}" maxlength="20" autocomplete="off">
+            </div>
+            <div class="mb-3">
+              <label for="localName" class="form-label">Local Name (optional)</label>
+              <input type="text" class="form-control" id="localName" name="localName" th:value="${subject.localName}" maxlength="100" autocomplete="off">
+            </div>
+            <div class="mb-3">
+              <label for="resultType" class="form-label">Result Type</label>
+              <select class="form-select" id="resultType" name="resultType">
+                <option value="MARKS" th:selected="${subject.resultType == null or subject.resultType.name() == 'MARKS'}">Marks</option>
+                <option value="GRADE" th:selected="${subject.resultType != null and subject.resultType.name() == 'GRADE'}">Grade</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="sortOrder" class="form-label">Display Order</label>
+              <input type="number" class="form-control" id="sortOrder" name="sortOrder" th:value="${subject.sortOrder}" min="0" max="9999">
+            </div>
+            <div class="col-12 offset-6">
+              <button type="submit" class="btn btn-primary"><i class="bi bi-save2-fill"></i> Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="col-md-6 offset-md-1">
+        <a class="btn btn-info" th:href="@{/universal/subject}"><i class="bi bi-arrow-left-circle-fill"></i> Back to List</a>
+      </div>
+    </div>
+  </div>
+  <th:block th:replace="~{components/flash-toast :: toast}"></th:block>
+</section>
+</body>
+</html>

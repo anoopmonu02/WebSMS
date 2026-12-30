@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Reports > Examination Reports: a selector page for each print, and the printable page itself. */
 @Controller
@@ -263,7 +264,8 @@ public class ExamPrintController extends BaseController {
         ExamSettings s = settings.load(school(model).getId());
         ExamMarkService.Scope scope = new ExamMarkService.Scope(school(model), year(model), details, grade, medium);
         model.addAttribute("report", reportCards.cards(scope, section, s));
-        model.addAttribute("signLabels", s.getSignLabels());
+        model.addAttribute("signLabels", cardSignLabels(s.getSignLabels()));
+        model.addAttribute("guardianAt", guardianBox(s.getSignLabels()));
         model.addAttribute("note", s.getMarksheetNote());
         model.addAttribute("stampAt", printHeaders.stamp(school(model).getId()).isPresent()
                 ? principalBox(s.getSignLabels()) : -1);
@@ -353,6 +355,24 @@ public class ExamPrintController extends BaseController {
     }
 
     /** The signature box the stamp goes over: the one labelled for the principal, else the last one. */
+    /** The report card prints "Guardian's Sign" and so on; a label the school worded itself is kept as typed. */
+    private static List<String> cardSignLabels(List<String> labels) {
+        return labels.stream()
+                .map(label -> Set.of("Guardian", "Class Teacher", "Principal").contains(label) ? label + "'s Sign" : label)
+                .toList();
+    }
+
+    /** The box that also asks for the mobile number: the guardian's, else the first. */
+    private static int guardianBox(List<String> labels) {
+        for (int i = 0; i < labels.size(); i++) {
+            String label = labels.get(i).toLowerCase(Locale.ROOT);
+            if (label.contains("guardian") || label.contains("अभिभावक")) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
     private static int principalBox(List<String> labels) {
         for (int i = 0; i < labels.size(); i++) {
             String label = labels.get(i).toLowerCase(Locale.ROOT);

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title>Add Paper Type</title>
+</head>
+<body>
+<section>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-md-6 offset-md-1">
+        <div class="card-header fs-3">Paper Type Form</div>
+        <hr/>
+        <div class="form pt-3">
+          <form th:action="@{/universal/exam-part}" method="post">
+            <div class="mb-3">
+              <label for="partName" class="form-label">Paper Type</label>
+              <input type="text" class="form-control" id="partName" name="partName" th:value="${part.partName}" maxlength="50" autocomplete="off" placeholder="Theory" required>
+            </div>
+            <div class="mb-3">
+              <label for="shortLabel" class="form-label">Printed Label</label>
+              <input type="text" class="form-control" id="shortLabel" name="shortLabel" th:value="${part.shortLabel}" maxlength="20" autocomplete="off">
+            </div>
+            <div class="mb-3">
+              <label for="localName" class="form-label">Local Name (optional)</label>
+              <input type="text" class="form-control" id="localName" name="localName" th:value="${part.localName}" maxlength="100" autocomplete="off">
+            </div>
+            <div class="mb-3">
+              <label for="sortOrder" class="form-label">Display Order</label>
+              <input type="number" class="form-control" id="sortOrder" name="sortOrder" th:value="${part.sortOrder}" min="0" max="9999">
+            </div>
+            <div class="col-12 offset-6">
+              <button type="submit" class="btn btn-primary"><i class="bi bi-save2-fill"></i> Save</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="col-md-6 offset-md-1">
+        <a class="btn btn-info" th:href="@{/universal/exam-part}"><i class="bi bi-arrow-left-circle-fill"></i> Back to List</a>
+      </div>
+    </div>
+  </div>
+  <th:block th:replace="~{components/flash-toast :: toast}"></th:block>
+</section>
+</body>
+</html>

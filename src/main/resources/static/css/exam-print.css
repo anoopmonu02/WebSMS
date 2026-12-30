@@ -106,7 +106,10 @@ table.grid th { font-weight: 700; }
 
 /* Report cards: one A4 page per student */
 .sheet.rc { display: flex; }
-.rc-frame { flex: 1; display: flex; flex-direction: column; border: 2px solid #111; outline: 1px solid #111; outline-offset: 2px; padding: 6mm; font-size: 13px; min-height: 270mm; }
+.rc-frame { flex: 1; display: flex; flex-direction: column; border: 1.5px solid #111; padding: 6mm; font-size: 13px; min-height: 270mm; }
+/* School logo behind the card. It is an image, not a background, so it prints without "Background graphics". */
+.rc-frame { position: relative; z-index: 0; }
+.rc-watermark { position: absolute; z-index: -1; top: 44%; left: 50%; width: 120mm; height: 120mm; object-fit: contain; transform: translate(-50%, -50%); opacity: .09; }
 .rc-head { display: flex; align-items: center; gap: 4mm; text-align: center; line-height: 1.4; }
 .rc-head > div { flex: 1; }
 .rc-head img, .rc-head .rc-space { width: 20mm; height: 20mm; object-fit: contain; flex: none; }
@@ -147,7 +150,8 @@ table.grid th { font-weight: 700; }
 .rc-top-1 tr:first-child > * { height: 34mm; }
 .rc-top-2 tr:nth-child(-n+2) > * { height: 17mm; }
 .rc-top-3 tr:nth-child(-n+3) > * { height: 11.33mm; }
-.rc-signs .rc-mobile td { height: 8mm; vertical-align: middle; text-align: left; padding-left: 6px; }
+.rc-signs td.rc-guardian { text-align: left; padding: 0 6px 2mm; }
+.rc-signs .rc-mob { margin-top: 5mm; text-transform: none; }
 .rc-result td { font-weight: 700; font-size: 13px; }
 .rc-note { margin-top: 4mm; border: 1px solid #111; padding: 3mm; white-space: pre-line; line-height: 1.5; font-size: 12.5px; }
 

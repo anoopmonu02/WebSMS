@@ -10,31 +10,29 @@
 <section>
   <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
   <link type="text/css" rel="stylesheet" th:href="@{/css/exam-setup.css}"/>
-  <div class="container-fluid px-3">
+  <div class="container-fluid px-3 xs-std">
     <div class="row mt-2">
       <div class="col-12">
-        <div class="page-header page-header-row">
-          <div>
-            <h1 class="page-header-title">Optional Subject Choice</h1>
-            <div class="page-header-subtitle">Which optional subject each student takes. Chosen once, used by every exam of the session.</div>
-          </div>
-        </div>
+        <div class="card-header fs-3">Optional Subject Choice</div>
+        <hr/>
 
         <div class="alert alert-warning" th:unless="${hasBranch}">Your login is not linked to a branch and session, so there is nothing to show here.</div>
 
-        <form class="xs-picker xs-picker-two" method="get" th:if="${hasBranch}" id="xsPicker">
-          <label>Medium
-            <select class="form-select" name="medium" required>
+        <form class="row" method="get" th:if="${hasBranch}" id="xsPicker">
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="pickMedium">Medium</label>
+            <select class="form-select" id="pickMedium" name="medium" required>
               <option value="">Select medium</option>
               <option th:each="m : ${mediums}" th:value="${m.id}" th:text="${m.mediumName}" th:selected="${m.id == mediumId}"></option>
             </select>
-          </label>
-          <label>Grade
-            <select class="form-select" name="grade" required>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label" for="pickGrade">Grade</label>
+            <select class="form-select" id="pickGrade" name="grade" required>
               <option value="">Select grade</option>
               <option th:each="g : ${grades}" th:value="${g.id}" th:text="${g.gradeName}" th:selected="${g.id == gradeId}"></option>
             </select>
-          </label>
+          </div>
         </form>
 
         <div th:if="${hasBranch and gradeId != null and mediumId != null}">

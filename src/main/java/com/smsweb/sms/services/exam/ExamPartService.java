@@ -18,16 +18,19 @@ public class ExamPartService {
         return repository.findAllByOrderBySortOrderAscPartNameAsc();
     }
 
+    public ExamPart get(Long id) {
+        return repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Paper type not found."));
+    }
+
     /** Creates a paper type when id is null, otherwise updates it. */
     public ExamPart save(Long id, String name, String shortLabel, String localName,
-                         int sortOrder, boolean active) {
-        ExamPart part = id == null ? new ExamPart() : repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Paper type not found."));
+                         int sortOrder) {
+        ExamPart part = id == null ? new ExamPart() : get(id);
         part.setPartName(ExamText.required(name, "Paper type name", 50));
         part.setShortLabel(ExamText.optional(shortLabel, "Short label", 20));
         part.setLocalName(ExamText.optional(localName, "Local name", 100));
         part.setSortOrder(sortOrder);
-        part.setActive(active);
+        part.setActive(true); // no status on screen, so a saved row is always usable
         return repository.save(part);
     }
 

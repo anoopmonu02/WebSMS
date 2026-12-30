@@ -50,12 +50,13 @@ document.addEventListener('DOMContentLoaded', function () {
   function rows() {
     bodyEl.replaceChildren.apply(bodyEl, shown().map(function (s) {
       return h('tr', {},
-          h('td', {}, XS.student(s.id, s.name, s.fatherName, s.photo)),
+          h('td', {}, s.name),
+          h('td', {}, s.fatherName),
           h('td', {}, s.section),
           h('td', {}, s.srNo),
           data.groups.map(function (g) {
             return h('td', {}, picked[key(s, g)].map(function (value, slot) {
-              return select('form-select.form-select-sm' + (value === null ? '.xs-missing' : '') + (slot ? '.mt-1' : ''), value,
+              return select('form-select' + (value === null ? '.xs-missing' : '') + (slot ? '.mt-1' : ''), value,
                   [['', 'Not chosen']].concat(g.subjects.map(function (o) { return [String(o.id), o.name]; })),
                   function (v) { set(s, g, slot, num(v)); outline(); status(); },
                   { 'aria-label': g.name + ' for ' + s.name, disabled: !XS.can('edit') });
@@ -74,11 +75,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!list.length) { toastr.info('No students are shown.'); return; }
     var id = num(value);
     var other = list.filter(function (s) { var v = picked[key(s, group)][0]; return v !== null && v !== id; }).length;
-    var go = other ? SG.confirm({ title: 'Change ' + list.length + ' students?', message: other + ' of them already have a different subject in ' + group.name + '. Nothing is saved until you press Save.', confirmText: 'Change' }) : Promise.resolve(true);
-    go.then(function (ok) {
-      if (ok) { list.forEach(function (s) { set(s, group, 0, id); }); }
-      draw();
-    });
+    if (!other || window.confirm(other + ' of the ' + list.length + ' students shown already have a different subject in ' + group.name + '. Change them? Nothing is saved until you press Save.')) {
+      list.forEach(function (s) { set(s, group, 0, id); });
+    }
+    draw();
   }
 
   function save(button) {
@@ -105,29 +105,30 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     var sections = data.students.map(function (s) { return s.section; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
-    var searchBox = h('input.form-control.form-control-sm', { type: 'search', placeholder: 'Search name, father or S.R. No.', value: search, 'aria-label': 'Search students' });
+    var searchBox = h('input.form-control', { type: 'search', placeholder: 'Search name, father or S.R. No.', value: search, 'aria-label': 'Search students' });
     searchBox.addEventListener('input', function () { search = searchBox.value; rows(); });
     var missingBox = h('input.form-check-input.m-0', { type: 'checkbox', checked: onlyMissing });
     missingBox.addEventListener('change', function () { onlyMissing = missingBox.checked; rows(); });
     var filters = h('div.xs-filters', {},
-        select('form-select.form-select-sm', section, [['', 'All sections']].concat(sections.map(function (s) { return [s, 'Section ' + s]; })),
+        select('form-select', section, [['', 'All sections']].concat(sections.map(function (s) { return [s, 'Section ' + s]; })),
             function (v) { section = v; rows(); }, { 'aria-label': 'Section' }),
         searchBox,
         h('label.xs-check.pb-0', {}, missingBox, 'Only not chosen'),
         XS.can('edit') ? data.groups.filter(function (g) { return g.chooseCount === 1; }).map(function (g) {
-          return select('form-select.form-select-sm', '', [['', 'Set all shown: ' + g.name]].concat(g.subjects.map(function (o) { return [String(o.id), o.name]; })),
+          return select('form-select', '', [['', 'Set all shown: ' + g.name]].concat(g.subjects.map(function (o) { return [String(o.id), o.name]; })),
               function (v) { if (v) { setAll(g, v); } }, { 'aria-label': 'Set all shown for ' + g.name });
         }) : null);
     bodyEl = h('tbody', {});
     stateEl = h('span.small.text-muted');
     countEl = h('div.xs-summary', { 'aria-live': 'polite' });
-    var saveButton = h('button.btn.btn-primary', { type: 'button' }, icon('bi-check-lg'), ' Save choices');
+    var saveButton = h('button.btn.btn-primary', { type: 'button' }, icon('bi-save2-fill'), ' Save choices');
     saveButton.addEventListener('click', function () { save(saveButton); });
     app.replaceChildren(
-        h('div.xs-card', {},
-            h('div.xs-card-head', {}, h('h2', {}, 'Students'), stateEl),
-            h('div.xs-card-body', {}, filters, h('div.xs-scroll', {}, h('table.xs-table.xs-list', {},
-                h('thead', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Section'), h('th', {}, 'S.R. No.'),
+        h('div.mb-4', {},
+            h('div.card-header.d-flex.justify-content-between.align-items-center', {}, h('span.fs-5', {}, 'Students'), stateEl),
+            h('hr.mt-2', {}),
+            h('div', {}, filters, h('div.xs-scroll', {}, h('table.table.table-bordered.table-striped.table-hover.table-sm.align-middle', {},
+                h('thead', {}, h('tr', {}, h('th', {}, 'Student'), h('th', {}, 'Father Name'), h('th', {}, 'Section'), h('th', {}, 'S.R. No.'),
                     data.groups.map(function (g) { return h('th', {}, g.name + (g.chooseCount > 1 ? ' (choose ' + g.chooseCount + ')' : '')); }))),
                 bodyEl)))),
         h('div.xs-bar', {}, countEl, XS.can('edit') ? saveButton : null));

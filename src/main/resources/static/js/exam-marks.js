@@ -36,14 +36,14 @@ document.addEventListener('DOMContentLoaded', function () {
             var kind = c.status === 'SUBMITTED' ? 'btn-success' : c.status === 'DRAFT' ? 'btn-outline-warning' : 'btn-outline-secondary';
             var active = open && open.subject === s.id && open.section === c.sectionId;
             var label = c.status === 'SUBMITTED' ? 'Submitted' : c.done + ' of ' + c.students;
-            return h('td.text-center', {}, h('button.btn.btn-sm.mk-cell.' + kind + (active ? '.mk-active' : ''), {
+            return h('td.text-center', {}, h('button.btn.mk-cell.' + kind + (active ? '.mk-active' : ''), {
               type: 'button', 'aria-label': s.name + ', section ' + sectionName(c.sectionId) + ': ' + label,
               onclick: function () { if (mayLeave()) { openSheet(s.id, c.sectionId); } } }, label));
           }));
     });
     progressEl.replaceChildren(
         overview.withoutRollNo ? h('div.alert.alert-warning', {}, overview.withoutRollNo + ' student(s) have no exam roll number and are not listed. Number them in Roll Numbers & Eligibility.') : '',
-        h('div.table-responsive.mb-3', {}, h('table.table.table-sm.mk-progress.bg-white', {},
+        h('div.table-responsive.mb-3', {}, h('table.table.table-bordered.table-sm.mk-progress.bg-white', {},
             h('thead', {}, h('tr', {}, h('th', {}, 'Subject'), overview.sections.map(function (s) { return h('th.text-center', {}, 'Section ' + s.name); }))),
             h('tbody', {}, rows))));
   }
@@ -118,8 +118,11 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
   function move(input, down, right) {
-    var row = Number(input.dataset.row) + down, col = Number(input.dataset.col) + right;
-    var next = sheetEl.querySelector('.mk-input[data-row="' + row + '"][data-col="' + col + '"]');
+    var col = Number(input.dataset.col) + right;
+    /* Up and down follow the rows on screen, so a searched list still moves to the next visible student. */
+    var tr = input.closest('tr');
+    if (down) { tr = down > 0 ? tr.nextElementSibling : tr.previousElementSibling; }
+    var next = tr && tr.querySelector('.mk-input[data-col="' + col + '"]');
     if (next) { next.focus(); next.select(); }
   }
 
@@ -127,7 +130,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var key = student.studentId + '|' + column.key;
     var value = student.values[column.key] || '';
     saved[key] = value;
-    var input = h('input.form-control.form-control-sm.mk-input', {
+    var input = h('input.form-control.mk-input', {
       value: value, maxlength: '20', autocomplete: 'off', disabled: locked,
       inputmode: column.grades ? 'text' : 'decimal', 'aria-label': student.name + ', ' + column.label });
     input.dataset.row = r; input.dataset.col = c; input.dataset.cell = key;
@@ -160,14 +163,14 @@ document.addEventListener('DOMContentLoaded', function () {
     var totals = totalColumns();
     var rows = sheet.rows.map(function (student, r) {
       var tr = h('tr', {}, h('td', {}, student.rollNo), h('td', {}, student.srNo),
-          h('td', {}, XS.student(student.studentId, student.name, student.fatherName, student.photo),
-              student.flag ? h('span.badge.text-bg-warning', {}, student.flag) : null),
+          h('td', {}, student.name, student.flag ? h('span.badge.text-bg-warning.ms-1', {}, student.flag) : null),
+          h('td', {}, student.fatherName),
           sheet.columns.map(function (column, c) { return cell(student, r, column, c, locked); }),
           totals ? h('td.text-center.mk-total', {}) : null);
       addUp(tr);
       return tr;
     });
-    var head = h('tr', {}, h('th', {}, 'Roll No'), h('th', {}, 'S.R. No'), h('th', {}, 'Student'),
+    var head = h('tr', {}, h('th', {}, 'Roll No'), h('th', {}, 'S.R. No'), h('th', {}, 'Student'), h('th', {}, 'Father Name'),
         sheet.columns.map(function (c) {
           return h('th.text-center', {}, c.label, h('small', {}, c.grades ? c.grades.join(' / ') : 'out of ' + c.max));
         }),
@@ -178,7 +181,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var file = h('input.d-none', { type: 'file', accept: '.xlsx' });
     file.addEventListener('change', function () { upload(file); });
     var needsReason = !locked && sheet.started;
-    reasonEl = needsReason ? h('input.form-control.form-control-sm.mb-2', { maxlength: '255',
+    reasonEl = needsReason ? h('input.form-control.mb-2', { maxlength: '255',
       placeholder: 'Reason for changing saved marks (needed after marks were once submitted)', 'aria-label': 'Reason for change' }) : null;
     problemEl = h('div');
 
@@ -190,18 +193,23 @@ document.addEventListener('DOMContentLoaded', function () {
         sheet.withoutChoice ? h('div.alert.alert-warning.py-2', {}, sheet.withoutChoice + ' student(s) of this section have not chosen in this optional group, so they are not listed. Set it in Optional Subject Choice.') : '',
         problemEl,
         h('div.mk-toolbar', {}, statusEl,
-            h('a.btn.btn-sm.btn-outline-secondary', { href: base + '/excel' + sheetQuery() }, icon('bi-download'), ' Download Excel'),
-            locked ? null : h('button.btn.btn-sm.btn-outline-secondary', { type: 'button', onclick: function () { file.click(); } }, icon('bi-upload'), ' Upload Excel'), file,
-            h('button.btn.btn-sm.btn-outline-secondary', { type: 'button', onclick: history }, icon('bi-clock-history'), ' History'),
-            printHref() && sheet.started ? h('a.btn.btn-sm.btn-outline-secondary', { href: printHref(), target: '_blank', rel: 'noopener' },
+            h('a.btn.btn-info', { href: base + '/excel' + sheetQuery() }, icon('bi-download'), ' Download Excel'),
+            locked ? null : h('button.btn.btn-info', { type: 'button', onclick: function () { file.click(); } }, icon('bi-upload'), ' Upload Excel'), file,
+            h('button.btn.btn-secondary', { type: 'button', onclick: history }, icon('bi-clock-history'), ' History'),
+            printHref() && sheet.started ? h('a.btn.btn-secondary', { href: printHref(), target: '_blank', rel: 'noopener' },
                 icon('bi-printer'), ' Blank Sheet') : null,
-            submitted && sheet.canUnlock ? h('button.btn.btn-sm.btn-outline-danger', { type: 'button', onclick: unlock }, icon('bi-unlock'), ' Unlock') : null,
-            locked ? null : h('button.btn.btn-sm.btn-primary', { type: 'button', onclick: save }, icon('bi-check2'), ' Save'),
-            locked ? null : h('button.btn.btn-sm.btn-success', { type: 'button', onclick: submit }, icon('bi-lock'), ' Submit')),
+            submitted && sheet.canUnlock ? h('button.btn.btn-danger', { type: 'button', onclick: unlock }, icon('bi-unlock'), ' Unlock') : null,
+            locked ? null : h('button.btn.btn-primary', { type: 'button', onclick: save }, icon('bi-save2-fill'), ' Save'),
+            locked ? null : h('button.btn.btn-success', { type: 'button', onclick: submit }, icon('bi-lock'), ' Submit')),
         reasonEl || '',
-        sheet.rows.length ? h('div.mk-scroll', {}, h('table.table.table-sm.mk-grid', {}, h('thead', {}, head), h('tbody', {}, rows)))
+        sheet.rows.length ? h('div.mk-sheet', {}, h('table.table.table-bordered.table-striped.table-hover.table-sm.align-middle.mk-grid', { style: 'width:100%' }, h('thead', {}, head), h('tbody', {}, rows)))
             : h('div.alert.alert-light.border', {}, 'No student of this section takes this subject.'),
         h('div', { id: 'mkHistory' }));
+    /* Search box as on the other list pages. No paging or sorting: the whole sheet is typed in one go. */
+    var grid = sheetEl.querySelector('table.mk-grid');
+    if (grid && window.jQuery && window.jQuery.fn.DataTable) {
+      window.jQuery(grid).DataTable({ paging: false, ordering: false, info: false, autoWidth: false });
+    }
     status();
   }
 
@@ -265,7 +273,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var box = document.getElementById('mkHistory');
     XS.request(base + '/history' + sheetQuery()).then(function (list) {
       box.replaceChildren(h('h3.h6.mt-3', {}, 'History'),
-          list.length ? h('div.table-responsive', {}, h('table.table.table-sm.bg-white', {},
+          list.length ? h('div.table-responsive', {}, h('table.table.table-bordered.table-striped.table-sm.bg-white', {},
               h('thead', {}, h('tr', {}, ['When', 'By', 'Student', 'Paper', 'Was', 'Now', 'Reason'].map(function (t) { return h('th', {}, t); }))),
               h('tbody', {}, list.map(function (l) {
                 return h('tr', {}, h('td', {}, l.when), h('td', {}, l.who), h('td', {}, l.student || '\u2014'),

@@ -3,9 +3,11 @@ package com.smsweb.sms.controllers.exam;
 import com.smsweb.sms.config.permission.CheckAccess;
 import com.smsweb.sms.controllers.BaseController;
 import com.smsweb.sms.models.admin.School;
+import com.smsweb.sms.models.exam.ExamWing;
 import com.smsweb.sms.models.exam.GradeScale;
 import com.smsweb.sms.models.exam.RollNoOrder;
 import com.smsweb.sms.models.permission.AccessType;
+import com.smsweb.sms.models.universal.Grade;
 import com.smsweb.sms.services.exam.BandInput;
 import com.smsweb.sms.services.exam.ExamWingService;
 import com.smsweb.sms.services.exam.GradeScaleForm;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /** Examination menu: branch-wise masters. */
 @Controller
@@ -76,7 +79,6 @@ public class ExamSetupController extends BaseController {
             GradeScaleForm form = new GradeScaleForm();
             form.setScaleName(scale.getScaleName());
             form.setScaleType(scale.getScaleType());
-            form.setActive(scale.isActive());
             scale.getBands().forEach(b -> {
                 BandInput input = new BandInput();
                 input.setGradeLabel(b.getGradeLabel());
@@ -129,7 +131,7 @@ public class ExamSetupController extends BaseController {
     @PostMapping("/scale/delete/{id}")
     public String deleteScale(@PathVariable Long id, Model model, RedirectAttributes ra) {
         School school = (School) model.getAttribute("school");
-        ExamActions.run(ra, "Scale deleted.", "This scale is in use. Set it Inactive instead.",
+        ExamActions.run(ra, "Scale deleted.", "This scale is in use, so it cannot be deleted.",
                 () -> gradeScaleService.delete(id, requireBranch(school)));
         return "redirect:/exam/scale";
     }
@@ -140,24 +142,44 @@ public class ExamSetupController extends BaseController {
     @GetMapping("/wing")
     public String wings(Model model) {
         School school = (School) model.getAttribute("school");
-        var wings = school == null ? List.<com.smsweb.sms.models.exam.ExamWing>of() : examWingService.getAll(school);
-        Map<Long, String> takenBy = new HashMap<>();
-        Map<Long, Set<Long>> selected = new HashMap<>();
-        wings.forEach(w -> {
-            Set<Long> ids = new HashSet<>();
-            w.getClasses().forEach(c -> {
-                ids.add(c.getGrade().getId());
-                takenBy.put(c.getGrade().getId(), w.getWingName());
-            });
-            selected.put(w.getId(), ids);
-        });
         model.addAttribute("hasBranch", school != null);
-        model.addAttribute("wings", wings);
-        model.addAttribute("grades", gradeService.getAllGrades().stream()
-                .sorted(Comparator.comparing(g -> g.getId())).toList());
-        model.addAttribute("takenBy", takenBy);
-        model.addAttribute("selected", selected);
+        model.addAttribute("wings", school == null ? List.of() : examWingService.getAll(school));
+        model.addAttribute("grades", sortedGrades());
         return "exam/wing";
+    }
+
+    @CheckAccess(screen = "EXAM_WING", type = AccessType.CREATE)
+    @GetMapping("/wing/add")
+    public String addWing(Model model, RedirectAttributes ra) {
+        School school = (School) model.getAttribute("school");
+        if (school == null) {
+            ra.addFlashAttribute("error", NO_BRANCH);
+            return "redirect:/exam/wing";
+        }
+        if (!model.containsAttribute("wing")) {
+            model.addAttribute("wing", new ExamWing());
+            model.addAttribute("selectedIds", Set.of());
+        }
+        return wingForm(null, school, model);
+    }
+
+    @CheckAccess(screen = "EXAM_WING", type = AccessType.EDIT)
+    @GetMapping("/wing/edit/{id}")
+    public String editWing(@PathVariable Long id, Model model, RedirectAttributes ra) {
+        School school = (School) model.getAttribute("school");
+        ExamWing wing;
+        try {
+            wing = examWingService.get(id, requireBranch(school));
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+            return "redirect:/exam/wing";
+        }
+        if (!model.containsAttribute("wing")) {
+            model.addAttribute("wing", wing);
+            model.addAttribute("selectedIds",
+                    wing.getClasses().stream().map(c -> c.getGrade().getId()).collect(Collectors.toSet()));
+        }
+        return wingForm(id, school, model);
     }
 
     @CheckAccess(screen = "EXAM_WING", type = AccessType.CREATE)
@@ -168,10 +190,13 @@ public class ExamSetupController extends BaseController {
                              @RequestParam(required = false) List<Long> gradeIds,
                              Model model, RedirectAttributes ra) {
         School school = (School) model.getAttribute("school");
-        ExamActions.run(ra, "Wing saved.", "A wing with this name already exists.",
-                () -> examWingService.save(null, wingName, localName, sortOrder, rollNoOrder, true,
-                        gradeIds, requireBranch(school)));
-        return "redirect:/exam/wing";
+        if (ExamActions.run(ra, "Wing saved.", "A wing with this name already exists.",
+                () -> examWingService.save(null, wingName, localName, sortOrder, rollNoOrder,
+                        gradeIds, requireBranch(school)))) {
+            return "redirect:/exam/wing";
+        }
+        keepTyped(ra, wingName, localName, sortOrder, rollNoOrder, gradeIds);
+        return "redirect:/exam/wing/add";
     }
 
     @CheckAccess(screen = "EXAM_WING", type = AccessType.EDIT)
@@ -180,21 +205,51 @@ public class ExamSetupController extends BaseController {
                              @RequestParam(required = false) String localName,
                              @RequestParam(defaultValue = "0") int sortOrder,
                              @RequestParam RollNoOrder rollNoOrder,
-                             @RequestParam(defaultValue = "false") boolean active,
                              @RequestParam(required = false) List<Long> gradeIds,
                              Model model, RedirectAttributes ra) {
         School school = (School) model.getAttribute("school");
-        ExamActions.run(ra, "Wing updated.", "A wing with this name already exists.",
-                () -> examWingService.save(id, wingName, localName, sortOrder, rollNoOrder, active,
-                        gradeIds, requireBranch(school)));
-        return "redirect:/exam/wing";
+        if (ExamActions.run(ra, "Wing updated.", "A wing with this name already exists.",
+                () -> examWingService.save(id, wingName, localName, sortOrder, rollNoOrder,
+                        gradeIds, requireBranch(school)))) {
+            return "redirect:/exam/wing";
+        }
+        keepTyped(ra, wingName, localName, sortOrder, rollNoOrder, gradeIds);
+        return "redirect:/exam/wing/edit/" + id;
+    }
+
+    /** Fills the add / edit page. Grades held by another wing are shown but cannot be ticked. */
+    private String wingForm(Long wingId, School school, Model model) {
+        Map<Long, String> takenBy = new HashMap<>();
+        examWingService.getAll(school).stream()
+                .filter(w -> !w.getId().equals(wingId))
+                .forEach(w -> w.getClasses().forEach(c -> takenBy.put(c.getGrade().getId(), w.getWingName())));
+        model.addAttribute("wingId", wingId);
+        model.addAttribute("takenBy", takenBy);
+        model.addAttribute("grades", sortedGrades());
+        return "exam/wing-form";
+    }
+
+    private List<Grade> sortedGrades() {
+        return gradeService.getAllGrades().stream().sorted(Comparator.comparing(Grade::getId)).toList();
+    }
+
+    /** What was typed, so a rejected save does not empty the form. */
+    private static void keepTyped(RedirectAttributes ra, String name, String localName, int sortOrder,
+                                  RollNoOrder rollNoOrder, List<Long> gradeIds) {
+        ExamWing wing = new ExamWing();
+        wing.setWingName(name);
+        wing.setLocalName(localName);
+        wing.setSortOrder(sortOrder);
+        wing.setRollNoOrder(rollNoOrder);
+        ra.addFlashAttribute("wing", wing);
+        ra.addFlashAttribute("selectedIds", gradeIds == null ? Set.of() : new HashSet<>(gradeIds));
     }
 
     @CheckAccess(screen = "EXAM_WING", type = AccessType.DELETE)
     @PostMapping("/wing/delete/{id}")
     public String deleteWing(@PathVariable Long id, Model model, RedirectAttributes ra) {
         School school = (School) model.getAttribute("school");
-        ExamActions.run(ra, "Wing deleted.", "This wing is in use. Set it Inactive instead.",
+        ExamActions.run(ra, "Wing deleted.", "This wing is in use, so it cannot be deleted.",
                 () -> examWingService.delete(id, requireBranch(school)));
         return "redirect:/exam/wing";
     }

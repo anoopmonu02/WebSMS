@@ -79,6 +79,7 @@ public class ExamLayer3Controller extends BaseController {
     public String rollsPage(@RequestParam(required = false) Long exam, @RequestParam(required = false) Long medium,
                             @RequestParam(required = false) Long grade, Model model) {
         selectors(model, exam, grade, medium);
+        model.addAttribute("page", "datatable");
         return "exam/roll-numbers";
     }
 

@@ -35,6 +35,7 @@ public final class ResultData {
      * notCounted is the number of students left out because they are not eligible or have left.
      */
     public record Page(boolean hasSetup, List<String> blockers, boolean processed, boolean outOfDate, String processedBy,
-                       String processedAt, int notCounted, List<Column> columns, List<Student> students, Map<Long, String> photos) {
+                       String processedAt, int notCounted, List<Column> columns, List<Student> students, Map<Long, String> photos,
+                       String publishedBy, String publishedAt) {
     }
 }

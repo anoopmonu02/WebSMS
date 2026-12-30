@@ -2,7 +2,9 @@ package com.smsweb.sms.controllers.exam;
 
 import com.smsweb.sms.config.permission.CheckAccess;
 import com.smsweb.sms.controllers.BaseController;
+import com.smsweb.sms.models.exam.ExamPart;
 import com.smsweb.sms.models.exam.ResultType;
+import com.smsweb.sms.models.exam.Subject;
 import com.smsweb.sms.models.permission.AccessType;
 import com.smsweb.sms.services.exam.ExamPartService;
 import com.smsweb.sms.services.exam.SubjectService;
@@ -33,14 +35,37 @@ public class ExamCatalogController extends BaseController {
     }
 
     @CheckAccess(screen = "GLOBAL_SUBJECT", type = AccessType.CREATE)
+    @GetMapping("/subject/add")
+    public String addSubject(Model model) {
+        if (!model.containsAttribute("subject")) {
+            model.addAttribute("subject", new Subject());
+        }
+        return "universal/add-subject";
+    }
+
+    @CheckAccess(screen = "GLOBAL_SUBJECT", type = AccessType.EDIT)
+    @GetMapping("/subject/edit/{id}")
+    public String editSubject(@PathVariable Long id, Model model, RedirectAttributes ra) {
+        if (!model.containsAttribute("subject") && !ExamActions.run(ra, null, null,
+                () -> model.addAttribute("subject", subjectService.get(id)))) {
+            return "redirect:/universal/subject";
+        }
+        model.addAttribute("id", id);
+        return "universal/edit-subject";
+    }
+
+    @CheckAccess(screen = "GLOBAL_SUBJECT", type = AccessType.CREATE)
     @PostMapping("/subject")
     public String createSubject(@RequestParam String subjectName, @RequestParam(required = false) String shortName,
                                 @RequestParam(required = false) String localName,
                                 @RequestParam ResultType resultType,
                                 @RequestParam(defaultValue = "0") int sortOrder, RedirectAttributes ra) {
-        ExamActions.run(ra, "Subject saved.", "A subject with this name already exists.",
-                () -> subjectService.save(null, subjectName, shortName, localName, resultType, sortOrder, true));
-        return "redirect:/universal/subject";
+        if (ExamActions.run(ra, "Subject saved.", "A subject with this name already exists.",
+                () -> subjectService.save(null, subjectName, shortName, localName, resultType, sortOrder))) {
+            return "redirect:/universal/subject";
+        }
+        ra.addFlashAttribute("subject", typedSubject(subjectName, shortName, localName, resultType, sortOrder));
+        return "redirect:/universal/subject/add";
     }
 
     @CheckAccess(screen = "GLOBAL_SUBJECT", type = AccessType.EDIT)
@@ -49,17 +74,19 @@ public class ExamCatalogController extends BaseController {
                                 @RequestParam(required = false) String shortName,
                                 @RequestParam(required = false) String localName,
                                 @RequestParam ResultType resultType,
-                                @RequestParam(defaultValue = "0") int sortOrder,
-                                @RequestParam(defaultValue = "false") boolean active, RedirectAttributes ra) {
-        ExamActions.run(ra, "Subject updated.", "A subject with this name already exists.",
-                () -> subjectService.save(id, subjectName, shortName, localName, resultType, sortOrder, active));
-        return "redirect:/universal/subject";
+                                @RequestParam(defaultValue = "0") int sortOrder, RedirectAttributes ra) {
+        if (ExamActions.run(ra, "Subject updated.", "A subject with this name already exists.",
+                () -> subjectService.save(id, subjectName, shortName, localName, resultType, sortOrder))) {
+            return "redirect:/universal/subject";
+        }
+        ra.addFlashAttribute("subject", typedSubject(subjectName, shortName, localName, resultType, sortOrder));
+        return "redirect:/universal/subject/edit/" + id;
     }
 
     @CheckAccess(screen = "GLOBAL_SUBJECT", type = AccessType.DELETE)
     @PostMapping("/subject/delete/{id}")
     public String deleteSubject(@PathVariable Long id, RedirectAttributes ra) {
-        ExamActions.run(ra, "Subject deleted.", "This subject is in use. Set it Inactive instead.",
+        ExamActions.run(ra, "Subject deleted.", "This subject is in use, so it cannot be deleted.",
                 () -> subjectService.delete(id));
         return "redirect:/universal/subject";
     }
@@ -72,13 +99,36 @@ public class ExamCatalogController extends BaseController {
     }
 
     @CheckAccess(screen = "GLOBAL_EXAM_PART", type = AccessType.CREATE)
+    @GetMapping("/exam-part/add")
+    public String addExamPart(Model model) {
+        if (!model.containsAttribute("part")) {
+            model.addAttribute("part", new ExamPart());
+        }
+        return "universal/add-exam-part";
+    }
+
+    @CheckAccess(screen = "GLOBAL_EXAM_PART", type = AccessType.EDIT)
+    @GetMapping("/exam-part/edit/{id}")
+    public String editExamPart(@PathVariable Long id, Model model, RedirectAttributes ra) {
+        if (!model.containsAttribute("part") && !ExamActions.run(ra, null, null,
+                () -> model.addAttribute("part", examPartService.get(id)))) {
+            return "redirect:/universal/exam-part";
+        }
+        model.addAttribute("id", id);
+        return "universal/edit-exam-part";
+    }
+
+    @CheckAccess(screen = "GLOBAL_EXAM_PART", type = AccessType.CREATE)
     @PostMapping("/exam-part")
     public String createExamPart(@RequestParam String partName, @RequestParam(required = false) String shortLabel,
                                  @RequestParam(required = false) String localName,
                                  @RequestParam(defaultValue = "0") int sortOrder, RedirectAttributes ra) {
-        ExamActions.run(ra, "Paper type saved.", "A paper type with this name already exists.",
-                () -> examPartService.save(null, partName, shortLabel, localName, sortOrder, true));
-        return "redirect:/universal/exam-part";
+        if (ExamActions.run(ra, "Paper type saved.", "A paper type with this name already exists.",
+                () -> examPartService.save(null, partName, shortLabel, localName, sortOrder))) {
+            return "redirect:/universal/exam-part";
+        }
+        ra.addFlashAttribute("part", typedExamPart(partName, shortLabel, localName, sortOrder));
+        return "redirect:/universal/exam-part/add";
     }
 
     @CheckAccess(screen = "GLOBAL_EXAM_PART", type = AccessType.EDIT)
@@ -86,18 +136,42 @@ public class ExamCatalogController extends BaseController {
     public String updateExamPart(@PathVariable Long id, @RequestParam String partName,
                                  @RequestParam(required = false) String shortLabel,
                                  @RequestParam(required = false) String localName,
-                                 @RequestParam(defaultValue = "0") int sortOrder,
-                                 @RequestParam(defaultValue = "false") boolean active, RedirectAttributes ra) {
-        ExamActions.run(ra, "Paper type updated.", "A paper type with this name already exists.",
-                () -> examPartService.save(id, partName, shortLabel, localName, sortOrder, active));
-        return "redirect:/universal/exam-part";
+                                 @RequestParam(defaultValue = "0") int sortOrder, RedirectAttributes ra) {
+        if (ExamActions.run(ra, "Paper type updated.", "A paper type with this name already exists.",
+                () -> examPartService.save(id, partName, shortLabel, localName, sortOrder))) {
+            return "redirect:/universal/exam-part";
+        }
+        ra.addFlashAttribute("part", typedExamPart(partName, shortLabel, localName, sortOrder));
+        return "redirect:/universal/exam-part/edit/" + id;
     }
 
     @CheckAccess(screen = "GLOBAL_EXAM_PART", type = AccessType.DELETE)
     @PostMapping("/exam-part/delete/{id}")
     public String deleteExamPart(@PathVariable Long id, RedirectAttributes ra) {
-        ExamActions.run(ra, "Paper type deleted.", "This paper type is in use. Set it Inactive instead.",
+        ExamActions.run(ra, "Paper type deleted.", "This paper type is in use, so it cannot be deleted.",
                 () -> examPartService.delete(id));
         return "redirect:/universal/exam-part";
+    }
+
+    /** What was typed, so a rejected save does not empty the form. */
+    private static Subject typedSubject(String name, String shortName, String localName,
+                                        ResultType resultType, int sortOrder) {
+        Subject subject = new Subject();
+        subject.setSubjectName(name);
+        subject.setShortName(shortName);
+        subject.setLocalName(localName);
+        subject.setResultType(resultType);
+        subject.setSortOrder(sortOrder);
+        return subject;
+    }
+
+    private static ExamPart typedExamPart(String name, String shortLabel, String localName,
+                                          int sortOrder) {
+        ExamPart part = new ExamPart();
+        part.setPartName(name);
+        part.setShortLabel(shortLabel);
+        part.setLocalName(localName);
+        part.setSortOrder(sortOrder);
+        return part;
     }
 }

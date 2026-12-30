@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{base::Layout(~{::section})}">
+<head>
+  <meta charset="UTF-8">
+  <title>Wing</title>
+</head>
+<body>
+<section>
+  <link type="text/css" rel="stylesheet" th:href="@{/css/exam-setup.css}"/>
+  <div class="container-fluid px-3">
+    <div class="row mt-2">
+      <div class="col-12">
+        <div class="card-header fs-3">Wing Form</div>
+        <hr/>
+        <div class="form pt-3">
+          <form th:action="${wingId == null} ? @{/exam/wing} : @{/exam/wing/{id}(id=${wingId})}" method="post">
+            <div class="row">
+              <div class="col-md-7">
+                <div class="mb-3">
+                  <label for="wingName" class="form-label">Wing Name</label>
+                  <input type="text" class="form-control" id="wingName" name="wingName" th:value="${wing.wingName}" maxlength="100" autocomplete="off" placeholder="Primary" required>
+                </div>
+                <div class="mb-3">
+                  <label for="localName" class="form-label">Local Name (optional)</label>
+                  <input type="text" class="form-control" id="localName" name="localName" th:value="${wing.localName}" maxlength="100" autocomplete="off">
+                </div>
+                <div class="row">
+                  <div class="col-sm-6 mb-3">
+                    <label for="sortOrder" class="form-label">Display Order</label>
+                    <input type="number" class="form-control" id="sortOrder" name="sortOrder" th:value="${wing.sortOrder}" min="0" max="9999">
+                  </div>
+                  <div class="col-sm-6 mb-3">
+                    <label for="rollNoOrder" class="form-label">Roll Numbers By</label>
+                    <select class="form-select" id="rollNoOrder" name="rollNoOrder">
+                      <option value="SECTION_SR_NO" th:selected="${wing.rollNoOrder == null or wing.rollNoOrder.name() == 'SECTION_SR_NO'}">S.R. No.</option>
+                      <option value="SECTION_NAME" th:selected="${wing.rollNoOrder != null and wing.rollNoOrder.name() == 'SECTION_NAME'}">Name (A-Z)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Same card and tiles as "Also apply to" on the Exam Timetable. -->
+            <div class="xs-card">
+              <div class="xs-card-head">
+                <h2>Grades<small>A grade can be in one wing only. A tick shows it already has a wing.</small></h2>
+              </div>
+              <div class="xs-card-body">
+                <div class="xs-picks mb-0">
+                  <label class="xs-pick" th:each="g : ${grades}" th:with="taken=${takenBy.containsKey(g.id)}">
+                    <input type="checkbox" class="form-check-input m-0" name="gradeIds" th:value="${g.id}"
+                           th:checked="${#sets.contains(selectedIds, g.id)}" th:disabled="${taken}">
+                    <span th:text="${g.gradeName}"></span>
+                    <span class="xs-done" th:if="${taken or (wingId != null and #sets.contains(selectedIds, g.id))}"
+                          th:title="${taken} ? 'In the wing ' + ${takenBy.get(g.id)} : 'In this wing'"><i class="bi bi-check-circle-fill"></i></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 offset-6">
+              <button type="submit" class="btn btn-primary"><i class="bi bi-save2-fill"></i> <span th:text="${wingId == null} ? 'Save' : 'Update'">Save</span></button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="col-12">
+        <a class="btn btn-info" th:href="@{/exam/wing}"><i class="bi bi-arrow-left-circle-fill"></i> Back to List</a>
+      </div>
+    </div>
+  </div>
+  <th:block th:replace="~{components/flash-toast :: toast}"></th:block>
+</section>
+</body>
+</html>

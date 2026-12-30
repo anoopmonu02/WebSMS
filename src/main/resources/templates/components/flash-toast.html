@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Shows the success / error flash message as a toast. jQuery and toastr come from the base layout. -->
+<th:block th:fragment="toast">
+  <script type="text/javascript" th:inline="javascript">
+    (function () {
+      const messages = {success: [[${success}]], error: [[${error}]]};
+      document.addEventListener('DOMContentLoaded', function () {
+        toastr.options = {closeButton: true, positionClass: 'toast-top-right', timeOut: '5000', extendedTimeOut: '1000'};
+        if (messages.success) toastr.success(messages.success, 'Success');
+        if (messages.error) toastr.error(messages.error, 'Error');
+      });
+    })();
+  </script>
+</th:block>
+</body>
+</html>

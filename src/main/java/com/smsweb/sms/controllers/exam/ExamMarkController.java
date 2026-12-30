@@ -52,6 +52,7 @@ public class ExamMarkController extends BaseController {
         model.addAttribute("examId", exam);
         model.addAttribute("gradeId", grade);
         model.addAttribute("mediumId", medium);
+        model.addAttribute("page", "datatable");
         return "exam/marks";
     }
 

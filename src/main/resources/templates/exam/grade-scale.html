@@ -4,74 +4,56 @@
       th:replace="~{base::Layout(~{::section})}">
 <head>
   <meta charset="UTF-8">
-  <title>Grade & Division Scales</title>
+  <title>UAIC - Grade &amp; Division Scales</title>
 </head>
 <body>
 <section>
-  <th:block th:replace="~{components/exam-ui :: assets}"></th:block>
   <div class="container-fluid px-3">
     <div class="row mt-2">
       <div class="col-12">
-        <div class="page-header page-header-row">
-          <h1 class="page-header-title">Grade &amp; Division Scales
-            <span class="header-count-badge" th:text="${#lists.size(scales)}">0</span>
-          </h1>
-          <div class="page-header-actions">
-            <a sms:access="EXAM_SCALE:CREATE" th:if="${hasBranch}" th:href="@{/exam/scale/add}" class="btn-cta"><i class="bi bi-plus-lg"></i> Add Scale</a>
-          </div>
-        </div>
-
+        <div class="card-header fs-3">Grade &amp; Division Scale List</div>
+        <hr/>
         <div class="alert alert-warning" th:unless="${hasBranch}">Your login is not linked to a branch, so there is nothing to show here.</div>
-
-        <div class="config-list-card" th:unless="${#lists.isEmpty(scales)}">
-          <div class="config-list-toolbar">
-            <div class="config-search-wrap">
-              <i class="bi bi-search"></i>
-              <input type="text" class="form-control form-control-sm" data-search="masterList" placeholder="Search scales...">
-            </div>
-          </div>
-          <div id="masterList">
-          <th:block th:each="scale : ${scales}">
-            <div class="config-row row-view" th:attr="data-name=${#strings.toLowerCase(scale.scaleName)}">
-              <div class="config-row-icon"><i class="bi bi-percent"></i></div>
-              <div class="config-row-text">
-                <div class="config-row-name">
-                  <span th:text="${scale.scaleName}"></span>
-                  <span class="badge text-bg-light ms-2" th:text="${scale.scaleType.name() == 'GRADE'} ? 'Grade' : 'Division'"></span>
-                  <span class="badge text-bg-secondary ms-2" th:unless="${scale.active}">Inactive</span>
-                </div>
-                <div class="config-row-meta">
-                  <span class="me-3" th:each="b : ${scale.bands}"
-                        th:text="|${b.gradeLabel}: ${b.minPercent.stripTrailingZeros().toPlainString()}-${b.maxPercent.stripTrailingZeros().toPlainString()}|"></span>
-                </div>
-              </div>
-              <div class="config-row-actions">
-                <a sms:access="EXAM_SCALE:EDIT" th:href="@{/exam/scale/edit/{id}(id=${scale.id})}" class="config-icon-btn" title="Edit"><i class="bi bi-pencil"></i></a>
-                <form sms:access="EXAM_SCALE:DELETE" th:action="@{/exam/scale/delete/{id}(id=${scale.id})}" method="post" style="display:contents;"
-                      th:attr="data-confirm=|Delete the scale ${scale.scaleName}? This cannot be undone.|">
-                  <button type="submit" class="config-icon-btn danger" title="Delete"><i class="bi bi-trash3"></i></button>
-                </form>
-              </div>
-            </div>
-          </th:block>
-          </div>
+        <table class="table table-bordered table-striped table-hover table-sm" th:unless="${#lists.isEmpty(scales)}">
+          <thead>
+          <tr>
+            <th>#</th>
+            <th>Scale Name</th>
+            <th>Type</th>
+            <th>Bands (%)</th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="scale, iter : ${scales}">
+            <td th:text="${iter.count}"></td>
+            <td th:text="${scale.scaleName}"></td>
+            <td th:text="${scale.scaleType.name() == 'GRADE'} ? 'Grade' : 'Division'"></td>
+            <td>
+              <span class="me-3 text-nowrap" th:each="b : ${scale.bands}"
+                    th:text="|${b.gradeLabel}: ${b.minPercent.stripTrailingZeros().toPlainString()}-${b.maxPercent.stripTrailingZeros().toPlainString()}|"></span>
+            </td>
+            <td class="text-nowrap">
+              <a sms:access="EXAM_SCALE:EDIT" class="btn btn-primary" title="Edit" th:href="@{/exam/scale/edit/{id}(id=${scale.id})}">
+                <i class="bi bi-pencil-square"></i></a>
+              <form sms:access="EXAM_SCALE:DELETE" th:action="@{/exam/scale/delete/{id}(id=${scale.id})}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-danger" title="Delete" onclick="return confirm('Are you sure? its not recoverable.')">
+                  <i class="bi bi-trash3-fill"></i></button>
+              </form>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+        <div th:if="${hasBranch and #lists.isEmpty(scales)}">
+          <p class="text-center">No Scale found.</p>
         </div>
-        <th:block th:if="${hasBranch and #lists.isEmpty(scales)}">
-          <div th:replace="~{components/exam-ui :: empty-state('No scale added yet.', 'bi-percent')}"></div>
-        </th:block>
+        <div class="pt-5" th:if="${hasBranch}">
+          <a sms:access="EXAM_SCALE:CREATE" class="btn btn-success" th:href="@{/exam/scale/add}"><i class="bi bi-node-plus-fill"></i> Add Scale</a>
+        </div>
       </div>
     </div>
   </div>
-
-  <script th:src="@{/js/exam-masters.js}"></script>
-  <script type="text/javascript" th:inline="javascript">
-    const flashSuccess = [[${success}]];
-    const flashError   = [[${error}]];
-    document.addEventListener('DOMContentLoaded', function () {
-      if (flashSuccess) showMsg("success", flashSuccess, "Success");
-      if (flashError)   showMsg("error", flashError, "Error");
-    });
-  </script>
+  <th:block th:replace="~{components/flash-toast :: toast}"></th:block>
 </section>
 </body>
 </html>

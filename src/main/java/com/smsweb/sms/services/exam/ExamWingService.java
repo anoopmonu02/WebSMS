@@ -34,7 +34,7 @@ public class ExamWingService {
     /** Creates a wing when id is null, otherwise updates it. A class can be in only one wing. */
     @Transactional
     public ExamWing save(Long id, String name, String localName, int sortOrder, RollNoOrder rollNoOrder,
-                         boolean active, Collection<Long> gradeIds, School school) {
+                         Collection<Long> gradeIds, School school) {
         String wingName = ExamText.required(name, "Wing name", 100);
         Set<Long> wanted = gradeIds == null ? new LinkedHashSet<>() : new LinkedHashSet<>(gradeIds);
 
@@ -58,7 +58,7 @@ public class ExamWingService {
         wing.setLocalName(ExamText.optional(localName, "Local name", 100));
         wing.setSortOrder(sortOrder);
         wing.setRollNoOrder(rollNoOrder == null ? RollNoOrder.SECTION_SR_NO : rollNoOrder);
-        wing.setActive(active);
+        wing.setActive(true); // no status on screen, so a saved row is always usable
 
         // Keep existing links: removing and re-adding the same class would break the unique key.
         wing.getClasses().removeIf(link -> !wanted.contains(link.getGrade().getId()));
