@@ -28,6 +28,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.YearMonth;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
@@ -445,7 +446,8 @@ public class StudentRestController extends BaseController {
                 if(academicAttendaceMap!=null && !academicAttendaceMap.isEmpty()){
                     try{
                         if(!academicAttendaceMap.containsKey("academicStudents")){
-                            academicAttendaceMap.put("academicStudentError", "No students found for the given criteria.");
+                            // keeps a more specific reason, e.g. "today is a holiday"
+                            academicAttendaceMap.putIfAbsent("academicStudentError", "No students found for the given criteria.");
                         }
                     }catch(Exception ee){
                         ee.printStackTrace();
@@ -510,6 +512,16 @@ public class StudentRestController extends BaseController {
         }
     }
 
+    private static YearMonth monthInSession(AcademicYear academicYear, int month) {
+        YearMonth end = YearMonth.from(academicYear.getEndDate());
+        for (YearMonth cursor = YearMonth.from(academicYear.getStartDate()); !cursor.isAfter(end); cursor = cursor.plusMonths(1)) {
+            if (cursor.getMonthValue() == month) {
+                return cursor;
+            }
+        }
+        return null;
+    }
+
     @CheckAccess(screen = "STUDENT_ATTENDANCE_REPORT", type = AccessType.VIEW)
     @PostMapping("/getStudentsMonthlyAttendance")
     public ResponseEntity<?> getStudentsMonthlyAttendance(@RequestBody Map<String, String> requestBody, Model model){
@@ -524,11 +536,15 @@ public class StudentRestController extends BaseController {
                 Long gradeId = (grade!=null && grade!="")?Long.parseLong(grade):0L;
                 Long sectionId = (section!=null && section!="")?Long.parseLong(section):0L;
                 int month = (monthVal!=null && monthVal!="")?Integer.parseInt(monthVal):0;
-                Calendar calendar = Calendar.getInstance();
-                int year = calendar.get(Calendar.YEAR);
                 School school = (School)model.getAttribute("school");
                 AcademicYear academicYear = (AcademicYear)model.getAttribute("academicYear");
-                List<Map<String, Object>> stuAttData = studentService.getMonthlyAttendance(mediumId, gradeId, sectionId, school.getId(), academicYear.getId(), month, year);
+                // The year comes from the selected session, not from today's date
+                YearMonth yearMonth = monthInSession(academicYear, month);
+                if (yearMonth == null) {
+                    return ResponseEntity.ok(List.of(Map.of("academicStudentError",
+                            "The selected month is not part of this session.")));
+                }
+                List<Map<String, Object>> stuAttData = studentService.getMonthlyAttendance(mediumId, gradeId, sectionId, school.getId(), academicYear, yearMonth);
 
                 if(stuAttData==null || stuAttData.isEmpty()){
                     Map studentAttendance = new HashMap();
@@ -600,8 +616,12 @@ public class StudentRestController extends BaseController {
                 if(academicStudent==null){
                     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Student not found."));
                 }
-                int year = java.time.LocalDate.now().getYear();
-                Map<String, Object> result = studentService.getStudentMonthlyAttendanceDetail(academicStudent, school, academicYear, month, year);
+                // The year comes from the selected session, not from today's date
+                YearMonth yearMonth = monthInSession(academicYear, month);
+                if (yearMonth == null) {
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "The selected month is not part of this session."));
+                }
+                Map<String, Object> result = studentService.getStudentMonthlyAttendanceDetail(academicStudent, school, academicYear, month, yearMonth.getYear());
                 return ResponseEntity.ok(result);
             } else{
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Request body is missing or invalid."));

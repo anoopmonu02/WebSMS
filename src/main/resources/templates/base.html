@@ -580,45 +580,56 @@
 
         .topbar-welcome strong { color: var(--text-primary); font-weight: 600; }
 
-        /* Avatar */
-        .topbar-avatar-btn {
+        /* Digital clock */
+        .topbar-clock {
             display: flex;
             align-items: center;
-            text-decoration: none;
-            border-radius: 50%;
-            transition: box-shadow var(--transition);
-        }
-
-        .topbar-avatar-btn:hover { box-shadow: 0 0 0 3px var(--brand-100); }
-
-        .topbar-avatar {
-            width: 34px;
             height: 34px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid #bae6fd;
-        }
-
-        /* Dropdown menu */
-        .topbar-dropdown .dropdown-menu {
+            box-sizing: border-box;
+            padding: 0 10px;
+            background: #f8fafc;
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-md);
-            padding: 6px;
-            min-width: 180px;
-        }
-
-        .topbar-dropdown .dropdown-item {
             border-radius: var(--radius-sm);
-            font-size: 13px;
-            font-weight: 500;
-            padding: 8px 12px;
-            transition: background var(--transition);
+            font-family: 'Outfit', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 20px;
+            color: var(--text-primary);
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
-        .topbar-dropdown .dropdown-item:hover { background: var(--brand-50); }
-        .topbar-dropdown .dropdown-item.text-danger:hover { background: #fff1f2; }
-        .topbar-dropdown .dropdown-header { font-size: 11px; padding: 4px 12px 2px; }
+        .clk-slot {
+            display: inline-block;
+            width: .62em;
+            height: 20px;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .clk-slot > span:not(.clk-col), .clk-col > span { display: block; height: 20px; }
+
+        .clk-ampm {
+            width: 28px;
+            margin-left: 8px;
+            border-radius: 5px;
+            background: var(--brand-600);
+            color: #fff;
+            font-size: 11px;
+        }
+
+        /* The new digit pushes the old one up; it stays in accent colour while sliding */
+        .clk-col { animation: clkUp .45s ease forwards; }
+        .clk-digit .clk-new { animation: clkInk .9s ease forwards; }
+
+        @keyframes clkUp { from { transform: translateY(0); } to { transform: translateY(-20px); } }
+        @keyframes clkInk { 0%, 65% { color: var(--brand-600); } 100% { color: var(--text-primary); } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .clk-col { animation: none; transform: translateY(-20px); }
+            .clk-digit .clk-new { animation: none; }
+        }
 
         /* =========================================
            PAGE CONTENT
@@ -681,7 +692,7 @@
 
             .sidebar-overlay.active { display: block; }
             .topbar-school { font-size: 14px; max-width: 160px; }
-            .session-badge, .topbar-welcome { display: none; }
+            .session-badge, .topbar-welcome, .topbar-clock { display: none; }
             .page-content { padding: 16px; }
         }
 
@@ -1052,6 +1063,7 @@
                     </a>
                     <ul id="message" class="sidebar-dropdown list-unstyled collapse">
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_TEACHER','ROLE_ACCOUNTENT')" class="sidebar-item"><a class="sidebar-link" sms:access="MESSAGE_SEND:VIEW" th:href="@{'/message/sendMessage'}"><i class="bi bi-dot"></i><span>Send Message</span></a></li>
+                        <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN')" class="sidebar-item"><a class="sidebar-link" sms:access="MESSAGE_SEND:VIEW" th:href="@{'/message/sent'}"><i class="bi bi-dot"></i><span>Message History</span></a></li>
                         <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_TEACHER','ROLE_ACCOUNTENT')" class="sidebar-item"><a class="sidebar-link" sms:access="MESSAGE_VIEW:VIEW" th:href="@{'/message/viewNotification'}"><i class="bi bi-dot"></i><span>View Notification</span></a></li>
                        <!-- <li sec:authorize="hasAnyRole('ROLE_ADMIN','ROLE_SUPERADMIN','ROLE_TEACHER','ROLE_ACCOUNTENT')" class="sidebar-item"><a href="#" class="sidebar-link"><i class="bi bi-dot"></i><span>Message History</span></a></li>-->
                     </ul>
@@ -1138,31 +1150,8 @@
                     Welcome, <strong th:text="${#authentication.name != null ? #authentication.name : 'Guest'}">User</strong>
                 </span>
 
-                <!-- Avatar + Dropdown -->
-                <div class="dropdown topbar-dropdown">
-                    <a href="#" data-bs-toggle="dropdown" aria-expanded="false" class="topbar-avatar-btn">
-                        <img th:src="@{/image/profile.jpg}" alt="User" class="topbar-avatar">
-                    </a>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><h6 class="dropdown-header text-muted">My Account</h6></li>
-                        <li>
-                            <a class="dropdown-item" href="#">
-                                <i class="bi bi-person-circle me-2 text-primary"></i>Profile
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" th:href="@{/auth/change-password}">
-                                <i class="bi bi-key me-2 text-warning"></i>Change Password
-                            </a>
-                        </li>
-                        <li><hr class="dropdown-divider my-1"></li>
-                        <li>
-                            <a class="dropdown-item text-danger" th:href="@{/logout}">
-                                <i class="bi bi-box-arrow-right me-2"></i>Logout
-                            </a>
-                        </li>
-                    </ul>
-                </div>
+                <!-- Digital clock (browser time), filled by the script below -->
+                <div class="topbar-clock" id="topbarClock" role="timer" aria-live="off"></div>
             </div>
         </nav>
 
@@ -1205,6 +1194,57 @@
 </th:block>
 
 <!-- All sidebar/UI logic is in script.js -->
+
+<!-- Topbar clock: only the digits that change slide up -->
+<script th:inline="none">
+    (function () {
+        var clock = document.getElementById('topbarClock');
+        if (!clock) return;
+
+        function slot(cls) {
+            var el = document.createElement('span');
+            el.className = 'clk-slot ' + cls;
+            el.setAttribute('aria-hidden', 'true');
+            clock.appendChild(el);
+            return el;
+        }
+
+        var slots = [];
+        for (var i = 0; i < 6; i++) {
+            if (i === 2 || i === 4) clock.appendChild(document.createTextNode(':'));
+            slots.push(slot('clk-digit'));
+        }
+        slots.push(slot('clk-ampm'));
+
+        var shown = [];
+
+        function two(n) { return n < 10 ? '0' + n : String(n); }
+
+        function tick() {
+            var now = new Date();
+            var h = now.getHours();
+            var values = (two(h % 12 || 12) + two(now.getMinutes()) + two(now.getSeconds())).split('');
+            values.push(h < 12 ? 'AM' : 'PM');
+
+            values.forEach(function (v, i) {
+                var old = shown[i];
+                if (old === v) {
+                    // unchanged: drop the finished slide, if any
+                    if (slots[i].querySelector('.clk-col')) slots[i].innerHTML = '<span>' + v + '</span>';
+                    return;
+                }
+                slots[i].innerHTML = old === undefined
+                    ? '<span>' + v + '</span>'
+                    : '<span class="clk-col" style="display:block"><span>' + old + '</span><span class="clk-new">' + v + '</span></span>';
+                shown[i] = v;
+            });
+            clock.setAttribute('aria-label', values[0] + values[1] + ':' + values[2] + values[3] + ' ' + values[6]);
+            setTimeout(tick, 1000 - (Date.now() % 1000));
+        }
+
+        tick();
+    })();
+</script>
 
 <!--
     CSRF protection — global JS patch (Issue 7 fix).

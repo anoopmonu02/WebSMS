@@ -290,6 +290,7 @@
         case 'Present': return '<span class="status-badge bg-success text-white">Present</span>';
         case 'Absent': return '<span class="status-badge bg-danger text-white">Absent</span>';
         case 'Holiday': return '<span class="status-badge bg-secondary text-white">Holiday</span>';
+        case 'CalendarHoliday': return '<span class="status-badge" style="background:#ffe8a1;color:#7a5200;">Holiday</span>';
         case 'Future': return '<span class="status-badge bg-light text-muted">-</span>';
         case 'NotMarked': return '<span class="status-badge bg-warning text-dark">Not Marked</span>';
         default: return status;
@@ -310,7 +311,7 @@
           <td>${d.dayOfMonth}</td>
           <td>${d.dayName}</td>
           <td>${statusBadge(d.status)}</td>
-          <td class="text-muted small">${d.remark ? d.remark : '-'}</td>
+          <td class="text-muted small">${d.remark ? $('<div>').text(d.remark).html() : '-'}</td>
           <td class="text-center">${actionCell}</td>
         </tr>`;
       });

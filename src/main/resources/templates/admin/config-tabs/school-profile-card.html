@@ -81,6 +81,17 @@
         </div>
       </div>
 
+      <div class="row g-3 mt-1">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="spReportLang">Report header language</label>
+          <select class="form-select" id="spReportLang" name="reportLanguage">
+            <option value="EN" th:selected="*{reportLanguage != 'LOCAL'}">English</option>
+            <option value="LOCAL" th:selected="*{reportLanguage == 'LOCAL'}">Local language</option>
+          </select>
+          <div class="form-text">Used by the exam reports. A blank local-language field prints in English.</div>
+        </div>
+      </div>
+
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-4 mb-2">
         <span class="fw-semibold">Preview</span>
         <div class="btn-group btn-group-sm" role="group" aria-label="Preview language">
@@ -145,6 +156,15 @@
       img.classList.toggle('d-none', !src);
       if (src) { img.setAttribute('src', src); } else { img.removeAttribute('src'); }
     }
+    // The preview follows the chosen report language
+    var reportLang = form.elements.reportLanguage;
+    function previewChosenLanguage() {
+      document.getElementById(reportLang.value === 'LOCAL' ? 'spLangLocal' : 'spLangEn').checked = true;
+    }
+    reportLang.addEventListener('change', previewChosenLanguage);   // runs before the form's own handler
+    previewChosenLanguage();
+    render();
+
     form.addEventListener('input', render);
     form.addEventListener('change', function (e) {
       if (e.target.id === 'spLogo') {

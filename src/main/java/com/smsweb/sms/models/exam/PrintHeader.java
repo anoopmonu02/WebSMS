@@ -25,4 +25,7 @@ public class PrintHeader extends ExamEntity {
     private String website;
     private String logoFile;
     private String stampFile;
+    /** Which language the exam report header prints in: "LOCAL", or null / "EN" for English. */
+    @Column(length = 5)
+    private String reportLanguage;
 }

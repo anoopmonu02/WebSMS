@@ -55,7 +55,7 @@ function initListDataTable(opts) {
         buttons: [
             {
                 extend: 'excelHtml5',
-                text: '<i class="bi bi-file-excel-fill"></i>',
+                text: '<i class="bi bi-file-excel-fill text-success"></i>',
                 titleAttr: 'Excel',
                 title: opts.exportTitle,
                 className: 'list-export-btn',
@@ -63,7 +63,7 @@ function initListDataTable(opts) {
             },
             {
                 extend: 'csvHtml5',
-                text: '<i class="bi bi-filetype-csv"></i>',
+                text: '<i class="bi bi-filetype-csv text-info"></i>',
                 titleAttr: 'CSV',
                 title: opts.exportTitle,
                 className: 'list-export-btn',
@@ -73,7 +73,7 @@ function initListDataTable(opts) {
                 extend: 'pdfHtml5',
                 orientation: opts.pdfOrientation || 'portrait',
                 pageSize: opts.pdfPageSize || 'A4',
-                text: '<i class="bi bi-file-pdf-fill"></i>',
+                text: '<i class="bi bi-file-pdf-fill text-danger"></i>',
                 titleAttr: 'PDF',
                 title: opts.exportTitle,
                 className: 'list-export-btn',
@@ -105,7 +105,7 @@ function initListDataTable(opts) {
     try {
         $(opts.exportSlotSelector).append(table.buttons().container());
         $(opts.exportSlotSelector).append(
-            $('<button type="button" class="list-export-btn" title="Print"><i class="bi bi-printer"></i></button>')
+            $('<button type="button" class="list-export-btn" title="Print"><i class="bi bi-printer text-success"></i></button>')
                 .on('click', function () {
                     $(opts.tableSelector).printThis({
                         header: $('<h4>').text((opts.printHeaderText || opts.exportTitle) + ' — ' + new Date().toLocaleDateString()).prop('outerHTML'),

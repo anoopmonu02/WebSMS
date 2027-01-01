@@ -1,5 +1,6 @@
 package com.smsweb.sms.services.student;
 
+import com.smsweb.sms.services.admin.HolidayService;
 import com.smsweb.sms.exceptions.FileFormatException;
 import com.smsweb.sms.exceptions.FileSizeLimitExceededException;
 import com.smsweb.sms.exceptions.ObjectNotSaveException;
@@ -68,6 +69,7 @@ public class StudentService {
     private final FileHandleHelper fileHandleHelper;
     private final UserService userService;
     private final AttendanceRepository attendanceRepository;
+    private final HolidayService holidayService;
     private final ExaminationService examinationService;
     private final ExamResultSummaryRepository examResultSummaryRepository;
     private final UserRepository userRepository;
@@ -81,13 +83,14 @@ public class StudentService {
     private final PushNotificationService pushNotificationService; // new — result-declared push (feature: result-declared push)
 
     @Autowired
-    public StudentService(StudentRepository repository, AcademicStudentRepository academicStudentRepository, PasswordEncoder passwordEncoder, FileHandleHelper fileHandleHelper, UserService userService, AttendanceRepository attendanceRepository, ExaminationService examinationService, ExamResultSummaryRepository examResultSummaryRepository, UserRepository userRepository, FamilyAccountService familyAccountService, RoleRepository roleRepository, StudentHealthInfoService studentHealthInfoService, AttendanceConfirmationRepository attendanceConfirmationRepository, SmsMessageService smsMessageService, PsrnService psrnService, ExamResultCorrectionLogRepository examResultCorrectionLogRepository, PushNotificationService pushNotificationService) {
+    public StudentService(StudentRepository repository, AcademicStudentRepository academicStudentRepository, PasswordEncoder passwordEncoder, FileHandleHelper fileHandleHelper, UserService userService, AttendanceRepository attendanceRepository, ExaminationService examinationService, ExamResultSummaryRepository examResultSummaryRepository, UserRepository userRepository, FamilyAccountService familyAccountService, RoleRepository roleRepository, StudentHealthInfoService studentHealthInfoService, AttendanceConfirmationRepository attendanceConfirmationRepository, SmsMessageService smsMessageService, PsrnService psrnService, ExamResultCorrectionLogRepository examResultCorrectionLogRepository, PushNotificationService pushNotificationService, HolidayService holidayService) {
         this.repository = repository;
         this.academicStudentRepository = academicStudentRepository;
         this.passwordEncoder = passwordEncoder;
         this.fileHandleHelper = fileHandleHelper;
         this.userService = userService;
         this.attendanceRepository = attendanceRepository;
+        this.holidayService = holidayService;
         this.examinationService = examinationService;
         this.examResultSummaryRepository = examResultSummaryRepository;
         this.userRepository = userRepository;
@@ -900,6 +903,11 @@ public class StudentService {
 
     public Map getAllStudentsAttendanceByGrade(Long medium, Long gradeId, Long sectionId, Long academicYearId, Long schoolId){
         log.info("Inside getAllStudentsAttendanceByGrade");
+        Optional<String> blocked = holidayService.attendanceBlockedReason(academicYearId, schoolId, todayInIndia());
+        if (blocked.isPresent()) {
+            // The attendance screen shows this message instead of the student list.
+            return new HashMap<>(Map.of("academicStudentError", blocked.get()));
+        }
         List<Attendance> attendanceList = attendanceRepository.findAllAttendanceSummaryForSchoolAndAcademicAndGrade(gradeId, sectionId, schoolId, academicYearId, medium);
         List<AcademicStudent> academicStudents = academicStudentRepository.findAllBySchool_IdAndMedium_IdAndGrade_IdAndSection_IdAndAcademicYear_IdAndStatusIgnoreCase(schoolId, medium, gradeId, sectionId, academicYearId, "Active");
         Map<String, List> academicAttendanceMap = new HashMap<>();
@@ -935,6 +943,10 @@ public class StudentService {
         int failCounter = 0;
         int passCounter = 0;
         try{
+            Optional<String> blocked = holidayService.attendanceBlockedReason(academic.getId(), school.getId(), todayInIndia());
+            if (blocked.isPresent()) {
+                return "error#####" + blocked.get();
+            }
             UserEntity loggedInUser = userService.getLoggedInUser();
             for (Map<String, Object> record : studentData){
                 boolean isChecked = (Boolean) record.get("isChecked");
@@ -991,19 +1003,30 @@ public class StudentService {
         }
     }
 
+    private static LocalDate todayInIndia() {
+        return LocalDate.now(ZoneId.of("Asia/Kolkata"));
+    }
+
+    /** One entry per student per day; if a day was saved twice, the latest row wins. */
+    private Map<UUID, Map<LocalDate, Boolean>> presentByStudentAndDate(List<Attendance> rowsOldestFirst) {
+        Map<UUID, Map<LocalDate, Boolean>> result = new HashMap<>();
+        for (Attendance row : rowsOldestFirst) {
+            LocalDate date = row.getAttendanceDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+            result.computeIfAbsent(row.getAcademicStudent().getUuid(), k -> new HashMap<>())
+                    .put(date, row.isPresent());
+        }
+        return result;
+    }
+
     public Date convertToDate(LocalDate localDate) {
         log.info("Inside convertToDate");
         return Date.from(localDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
-    public List<Map<String, Object>> getMonthlyAttendance(Long mediumId, Long gradeId, Long sectionId, Long schoolId, Long academicId, int month, int year){
+    public List<Map<String, Object>> getMonthlyAttendance(Long mediumId, Long gradeId, Long sectionId, Long schoolId, AcademicYear academicYear, YearMonth yearMonth){
         log.info("Inside getMonthlyAttendance");
         try{
-            YearMonth yearMonth = YearMonth.of(year, month);
             LocalDate firstDay = yearMonth.atDay(1);
             LocalDate lastDay = yearMonth.atEndOfMonth();
-
-            Date startDate = convertToDate(firstDay);
-            Date endDate = convertToDate(lastDay);
 
             Set<Integer> sundays = new HashSet<>();
             for (LocalDate date = firstDay; !date.isAfter(lastDay); date = date.plusDays(1)) {
@@ -1011,16 +1034,20 @@ public class StudentService {
                     sundays.add(date.getDayOfMonth());
                 }
             }
-            List<AcademicStudent> students = academicStudentRepository.findAllBySchool_IdAndMedium_IdAndGrade_IdAndSection_IdAndAcademicYear_IdAndStatusIgnoreCase(schoolId, mediumId, gradeId, sectionId, academicId, "Active");
+            Map<LocalDate, String> holidays = holidayService.holidayDates(academicYear.getId(), schoolId, firstDay, lastDay);
+            // Only holidays on a weekday change anything: a Sunday is already left out
+            Map<Integer, String> holidayByDay = new LinkedHashMap<>();
+            holidays.forEach((date, name) -> {
+                if (!sundays.contains(date.getDayOfMonth())) {
+                    holidayByDay.put(date.getDayOfMonth(), name);
+                }
+            });
 
-            List<Attendance> attendanceRecords = attendanceRepository.findByAcademicStudentInAndAttendanceDateBetween(
-                    students, startDate, endDate
-            );
+            List<AcademicStudent> students = academicStudentRepository.findAllBySchool_IdAndMedium_IdAndGrade_IdAndSection_IdAndAcademicYear_IdAndStatusIgnoreCase(schoolId, mediumId, gradeId, sectionId, academicYear.getId(), "Active");
 
-
-
-            Map<UUID, List<Attendance>> attendanceByStudent = attendanceRecords.stream()
-                    .collect(Collectors.groupingBy(att -> att.getAcademicStudent().getUuid()));
+            Map<UUID, Map<LocalDate, Boolean>> attendanceByStudent = presentByStudentAndDate(
+                    attendanceRepository.findSessionAttendance(students, academicYear.getId(),
+                            convertToDate(firstDay), convertToDate(lastDay.plusDays(1))));
 
             List<Map<String, Object>> attendanceList = new ArrayList<>();
 
@@ -1041,7 +1068,9 @@ public class StudentService {
                 // Holiday summary and pie chart until the month was actually over.
                 LocalDate today = LocalDate.now();
                 for (int i = 1; i <= lastDay.getDayOfMonth(); i++) {
-                    if (!sundays.contains(i)) {  // Exclude Sundays
+                    if (holidayByDay.containsKey(i)) {
+                        studentAttendance.put(String.valueOf(i), "H");
+                    } else if (!sundays.contains(i)) {  // Exclude Sundays
                         boolean isFutureDate = firstDay.withDayOfMonth(i).isAfter(today);
                         studentAttendance.put(String.valueOf(i), isFutureDate ? "N" : "A"); // Default: Absent (past/today only)
                     } else{
@@ -1049,18 +1078,15 @@ public class StudentService {
                     }
                 }
 
-                // Populate attendance data
-                if (attendanceByStudent.containsKey(student.getUuid())) {
-                    for (Attendance attendance : attendanceByStudent.get(student.getUuid())) {
-                        int day = attendance.getAttendanceDate().toInstant()
-                                .atZone(java.time.ZoneId.systemDefault()).toLocalDate().getDayOfMonth();
-                        if (!sundays.contains(day)) { // Exclude Sundays
-                            studentAttendance.put(String.valueOf(day), attendance.isPresent() ? "P" : "A");
-                        } else{
-                            studentAttendance.put(String.valueOf(day), "S");
-                        }
+                // Populate attendance data: Sundays and holidays stay as they are
+                attendanceByStudent.getOrDefault(student.getUuid(), Collections.emptyMap()).forEach((date, present) -> {
+                    int day = date.getDayOfMonth();
+                    if (!sundays.contains(day) && !holidayByDay.containsKey(day)) {
+                        studentAttendance.put(String.valueOf(day), present ? "P" : "A");
                     }
-                }
+                });
+                studentAttendance.put("holidays", holidayByDay);
+                studentAttendance.put("notStarted", firstDay.isAfter(today));
 
                 attendanceList.add(studentAttendance);
             }
@@ -1104,16 +1130,19 @@ public class StudentService {
             List<AcademicStudent> students = academicStudentRepository.findAllBySchool_IdAndMedium_IdAndGrade_IdAndSection_IdAndAcademicYear_IdAndStatusIgnoreCase(
                     schoolId, mediumId, gradeId, sectionId, academicYear.getId(), "Active");
 
-            List<Attendance> allAttendance = attendanceRepository.findByAcademicStudentInAndAttendanceDateBetween(
-                    students, convertToDate(academicStart), convertToDate(academicEnd));
+            Map<UUID, Map<LocalDate, Boolean>> attendanceByStudent = presentByStudentAndDate(
+                    attendanceRepository.findSessionAttendance(students, academicYear.getId(),
+                            convertToDate(academicStart), convertToDate(academicEnd.plusDays(1))));
 
-            Map<UUID, List<Attendance>> attendanceByStudent = allAttendance.stream()
-                    .collect(Collectors.groupingBy(att -> att.getAcademicStudent().getUuid()));
+            // Whole months, as in the working-day totals below
+            Map<LocalDate, String> holidays = holidayService.holidayDates(academicYear.getId(), schoolId,
+                    academicMonths.get(0).atDay(1), academicMonths.get(academicMonths.size() - 1).atEndOfMonth());
 
             LocalDate today = LocalDate.now();
 
-            // Working days per month (days in month minus Sundays) — same for
-            // every student since Sundays are calendar-wide, so computed once.
+            // Working days per month (days in month minus Sundays and holidays) — same for
+            // every student, so computed once.
+            List<List<String>> holidaysPerMonth = new ArrayList<>();
             int[] workingDaysPerMonth = new int[academicMonths.size()];
             for (int m = 0; m < academicMonths.size(); m++) {
                 YearMonth ym = academicMonths.get(m);
@@ -1121,7 +1150,12 @@ public class StudentService {
                 for (LocalDate d = ym.atDay(1); !d.isAfter(ym.atEndOfMonth()); d = d.plusDays(1)) {
                     if (d.getDayOfWeek() == DayOfWeek.SUNDAY) sundays++;
                 }
-                workingDaysPerMonth[m] = ym.lengthOfMonth() - sundays;
+                List<String> monthHolidays = holidays.entrySet().stream()
+                        .filter(e -> YearMonth.from(e.getKey()).equals(ym) && e.getKey().getDayOfWeek() != DayOfWeek.SUNDAY)
+                        .map(e -> e.getKey().getDayOfMonth() + " " + e.getValue())
+                        .toList();
+                holidaysPerMonth.add(monthHolidays);
+                workingDaysPerMonth[m] = ym.lengthOfMonth() - sundays - monthHolidays.size();
             }
 
             long[] presentSumPerMonth = new long[academicMonths.size()];
@@ -1135,26 +1169,20 @@ public class StudentService {
                 row.put("srNo", student.getClassSrNo() != null ? student.getClassSrNo() : "");
                 row.put("psrn", student.getStudent().getPsrn() != null ? student.getStudent().getPsrn().toString() : "");
 
-                List<Attendance> studentAttendance = attendanceByStudent.getOrDefault(student.getUuid(), Collections.emptyList());
-                Map<YearMonth, List<Attendance>> byMonth = studentAttendance.stream()
-                        .collect(Collectors.groupingBy(a -> YearMonth.from(
-                                a.getAttendanceDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate())));
+                Map<YearMonth, Integer> presentByMonth = new HashMap<>();
+                attendanceByStudent.getOrDefault(student.getUuid(), Collections.emptyMap()).forEach((date, isPresent) -> {
+                    // Sundays and holidays never count, even if a record exists for one
+                    if (isPresent && date.getDayOfWeek() != DayOfWeek.SUNDAY && !holidays.containsKey(date)) {
+                        presentByMonth.merge(YearMonth.from(date), 1, Integer::sum);
+                    }
+                });
 
                 List<Map<String, Object>> months = new ArrayList<>();
                 int yearlyPresent = 0;
                 int yearlyTotalDays = 0;
                 for (int m = 0; m < academicMonths.size(); m++) {
                     YearMonth ym = academicMonths.get(m);
-                    List<Attendance> recs = byMonth.getOrDefault(ym, Collections.emptyList());
-                    int present = 0;
-                    for (Attendance a : recs) {
-                        // Sundays never count toward present, even if a stray attendance
-                        // record exists for one — same rule getMonthlyAttendance()
-                        // enforces by forcing every Sunday cell to "S" regardless of
-                        // any underlying record.
-                        LocalDate recDate = a.getAttendanceDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
-                        if (recDate.getDayOfWeek() != DayOfWeek.SUNDAY && a.isPresent()) present++;
-                    }
+                    int present = presentByMonth.getOrDefault(ym, 0);
                     // A month that hasn't started yet contributes 0 working days so it
                     // doesn't drag the running total down before the year is actually over.
                     boolean isFutureMonth = ym.atDay(1).isAfter(today);
@@ -1192,6 +1220,7 @@ public class StudentService {
                 Map<String, Object> trendCell = new LinkedHashMap<>();
                 trendCell.put("month", ym.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH));
                 trendCell.put("avgPercent", Math.round(avgPercent));
+                trendCell.put("holidays", holidaysPerMonth.get(m));
                 monthwiseTrend.add(trendCell);
             }
             double annualAveragePercent = (!students.isEmpty() && totalWorkingDaysSoFar > 0)
@@ -1237,6 +1266,7 @@ public class StudentService {
 
             List<Attendance> studentRecords = attendanceRepository.findByAcademicStudentInAndAttendanceDateBetween(
                     List.of(academicStudent), convertToDate(firstDay), convertToDate(lastDay.plusDays(1)));
+            Map<LocalDate, String> holidays = holidayService.holidayDates(academicYear.getId(), school.getId(), firstDay, lastDay);
             Map<LocalDate, Attendance> byDate = new HashMap<>();
             for (Attendance a : studentRecords) {
                 LocalDate d = a.getAttendanceDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
@@ -1263,6 +1293,10 @@ public class StudentService {
 
                 if (isSunday) {
                     status = "Holiday";
+                } else if (holidays.containsKey(d)) {
+                    // Calendar holiday: not a working day and not editable, as in the reports
+                    status = "CalendarHoliday";
+                    remark = holidays.get(d);
                 } else if (isFuture) {
                     status = "Future";
                 } else if (rec != null) {
@@ -1316,8 +1350,9 @@ public class StudentService {
         Map<String, Object> result = new LinkedHashMap<>();
         try{
             UserEntity loggedInUser = userService.getLoggedInUser();
-            if (date.getDayOfWeek() == DayOfWeek.SUNDAY) {
-                result.put("error", "Sunday is not a school day and can't be edited.");
+            Optional<String> blocked = holidayService.attendanceBlockedReason(academicYear.getId(), school.getId(), date);
+            if (blocked.isPresent()) {
+                result.put("error", blocked.get());
                 return result;
             }
             if (date.isAfter(LocalDate.now())) {

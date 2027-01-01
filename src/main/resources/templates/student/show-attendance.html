@@ -123,6 +123,9 @@
       toastr[msgType](msg,headerValue);
     }
 
+    // Amber, as in the parent app; kept inline so the print window shows it too
+    const HOLIDAY_STYLE = 'background-color:#ffe8a1;color:#7a5200;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact;';
+
     let medium, grade, section, month;
 
     const validateMandatoryValues=()=>{
@@ -163,9 +166,14 @@
                 })
                 .then(data => {
                   console.log("data======"+data);
-                  let monthVal = parseInt(""+month);
-                  let yearVal = new Date().getFullYear();
-                  let daysInMonth = new Date(yearVal, monthVal, 0).getDate();
+                  if (data.length && data[0].academicStudentError) {
+                    $("#student-grade-data").html('');
+                    $("#btn-classes").hide();
+                    showMsg('info', data[0].academicStudentError, "Info");
+                    return;
+                  }
+                  // The server sends one key per day of the session's month
+                  let daysInMonth = Object.keys(data[0]).filter(k => /^\d+$/.test(k)).length;
 
                   renderStudentData(data, daysInMonth);
                 })
@@ -184,8 +192,13 @@
       //<th>Father Name</th><th>Mother Name</th>
       //<td>${student.studentObj.student.fatherName}</td><td>${student.studentObj.student.motherName}</td>
       let tbl = '<table class="table table-bordered table-sm" id="attendance-table-data"><thead><th>#</th><th>Student Name</th><th>SR</th>';
+      // Same holidays for every student of the class; names show on hover and below the table
+      const holidays = (studentData[0] && studentData[0].holidays) || {};
+      const holidayTitle = i => $('<div>').text(holidays[i]).html().replace(/"/g, '&quot;');
       for (let i = 1; i <= daysInMonth; i++) {
-        tbl += `<th>${i}</th>`;
+        tbl += holidays[i]
+                ? `<th style="${HOLIDAY_STYLE}" title="${holidayTitle(i)}">${i}</th>`
+                : `<th>${i}</th>`;
       }
       // "Summary" (pie-chart) column disabled for now to keep the table compact —
       // uncomment to restore it alongside the other chart-related lines below.
@@ -217,17 +230,22 @@
             // Date hasn't happened yet this month — leave the cell blank and
             // don't count it toward Present/Absent/Holiday at all.
             attendanceIcon = `<span id="date-wise-att-N-${i}"></span>`;
+          } else if (attendanceVal === "H") {
+            holidayCount++;
+            attendanceIcon = `<span id="date-wise-att-H-${i}">H</span>`; // calendar holiday
+            holidayDateCount[i]++;
           } else {
             holidayCount++;
-            attendanceIcon = `<span id="date-wise-att-S-${i}">S</span>`; // Sunday/holiday
+            attendanceIcon = `<span id="date-wise-att-S-${i}">S</span>`; // Sunday
             holidayDateCount[i]++;
           }
-          tbl += `<td>${attendanceIcon}</td>`;
+          tbl += attendanceVal === "H"
+                  ? `<td style="${HOLIDAY_STYLE}" title="${holidayTitle(i)}">${attendanceIcon}</td>`
+                  : `<td>${attendanceIcon}</td>`;
         }
-        // Total days = days in month minus Sundays (holidayCount already counts
-        // only Sundays — see the "S" branch above), so it doesn't need its own
-        // separate tally.
-        let totalDays = daysInMonth - holidayCount;
+        // Total days = days in month minus Sundays and holidays. A month that has not
+        // started shows 0, the same as the annual report.
+        let totalDays = student.notStarted ? 0 : daysInMonth - holidayCount;
         // Pie-chart cell disabled for now — uncomment this line (and the
         // matching header <th>, the myMap.forEach() call, and the two lines
         // below) to bring it back.
@@ -252,7 +270,11 @@
       // table-responsive wraps the table so a horizontal scrollbar only
       // appears when the table (up to 31 date columns wide) is actually
       // wider than the page — not shown at all otherwise.
-      divTabId.html('<div class="table-responsive">' + tbl + '</div>');
+      const legend = Object.keys(holidays)
+              .map(d => `<span class="badge me-1 border" style="${HOLIDAY_STYLE}">${d} - ${holidayTitle(d)}</span>`)
+              .join('');
+      divTabId.html('<div class="table-responsive">' + tbl + '</div>'
+              + (legend ? `<div class="mt-1"><strong>Holidays:</strong> ${legend}</div>` : ''));
       btndiv.show();
       // Pie-chart rendering disabled for now — uncomment alongside the other
       // commented chart lines above (and the Chart.js <script> include) to restore.

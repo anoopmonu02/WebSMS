@@ -271,6 +271,29 @@
         text-transform: uppercase; letter-spacing: .06em;
     }
 
+    /* ── Examination section ─────────────────────────────────────── */
+    .exam-item { display: flex; align-items: center; gap: 14px; padding: 13px 10px; margin: 0 -10px; color: inherit; text-decoration: none; border-bottom: 1px solid #eef2f7; border-radius: 12px; transition: background .2s; }
+    .exam-item::after { content: "\203A"; margin-left: auto; font-size: 22px; color: #cbd5e1; }
+    .exam-item:last-child { border-bottom: 0; }
+    .exam-item:hover { color: inherit; background: #f8fafc; }
+    .exam-item .stat-badge { margin: 0; }
+    .exam-item .stat-label { margin: 0 0 2px; }
+    .exam-figure { font-size: 24px; font-weight: 700; line-height: 1.2; }
+    .exam-progress-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; color: #4f46e5; }
+    .exam-overall { flex: none; height: 8px; background: #eef2ff; margin-bottom: 14px; }
+    .exam-bars { max-height: 190px; overflow-y: auto; padding-right: 4px; }
+    .exam-bar { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 12px; color: #64748b; text-decoration: none; }
+    .exam-bar:hover { color: #0f172a; }
+    .exam-done { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; font-weight: 600; color: #059669; }
+    .exam-bar-name { width: 72px; flex-shrink: 0; }
+    .exam-bar-track { flex: 1; display: flex; height: 10px; border-radius: 7px; overflow: hidden; }
+    .exam-bar-count { width: 44px; text-align: right; flex-shrink: 0; }
+    .exam-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: #64748b; margin-top: 10px; }
+    .exam-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+    .exam-ring { width: 180px; height: 180px; border-radius: 50%; margin: 14px auto; display: flex; align-items: center; justify-content: center; }
+    .exam-ring > div { width: 124px; height: 124px; border-radius: 50%; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .exam-ring-value { font-size: 30px; font-weight: 700; color: #059669; }
+
 </style>
 
 <div class="dash-wrap container-fluid" th:if="${!isSuperAdmin}">
@@ -353,6 +376,103 @@
             </div>
         </div>
     </div>
+
+    <!-- ══════════════════════════════════════════════════════════
+         EXAMINATION — "Super Admin" and "Admin" only; the controller adds examBoard for them alone
+    ══════════════════════════════════════════════════════════════ -->
+    <th:block th:if="${examBoard != null}">
+        <div class="dash-section-hd">
+            <i class="bi bi-mortarboard" style="color:#2563eb;" aria-hidden="true"></i> Examination
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-xl-4 col-lg-6">
+                <div class="stat-tile">
+                    <div class="stat-label">Exam Status</div>
+
+                    <a class="exam-item" th:href="@{/exam/timetable}">
+                        <span class="stat-badge" style="background:#dbeafe; color:#2563eb;"><i class="bi bi-calendar-event" aria-hidden="true"></i></span>
+                        <span>
+                            <span class="stat-label d-block">Next Exam</span>
+                            <span class="exam-figure d-block" style="color:#2563eb;" th:text="${examBoard.next != null ? examBoard.next.name : 'Not scheduled'}"></span>
+                            <span class="stat-sub d-block" th:if="${examBoard.next != null}" th:text="${examBoard.next.dates + ' · ' + examBoard.next.when}"></span>
+                        </span>
+                    </a>
+
+                    <a class="exam-item" th:href="@{/exam/marks(exam=${examBoard.marks?.examId})}">
+                        <span class="stat-badge" style="background:#ffedd5; color:#ea580c;"><i class="bi bi-pencil-square" aria-hidden="true"></i></span>
+                        <span>
+                            <span class="stat-label d-block" th:text="${'Marks Pending' + (examBoard.marks != null ? ' · ' + examBoard.marks.examName : '')}"></span>
+                            <span class="exam-figure d-block" style="color:#ea580c;" th:text="${examBoard.marks != null && examBoard.marks.total() > 0 ? examBoard.marks.pending() : '-'}"></span>
+                            <span class="stat-sub d-block" th:text="${examBoard.marks != null && examBoard.marks.total() > 0 ? 'mark sheets of ' + examBoard.marks.total() : 'No mark sheets yet'}"></span>
+                        </span>
+                    </a>
+
+                    <a class="exam-item" th:href="@{/exam/results}">
+                        <span class="stat-badge" style="background:#ede9fe; color:#7c3aed;"><i class="bi bi-send-check" aria-hidden="true"></i></span>
+                        <span>
+                            <span class="stat-label d-block">Waiting to Publish</span>
+                            <span class="exam-figure d-block" style="color:#7c3aed;" th:text="${examBoard.waitingToPublish}"></span>
+                            <span class="stat-sub d-block">processed classes not on the parent app</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-xl-5 col-lg-6">
+                <div class="stat-tile">
+                    <div class="stat-label" th:text="${'Mark Sheets' + (examBoard.marks != null ? ' · ' + examBoard.marks.examName : '')}"></div>
+                    <th:block th:if="${examBoard.marks != null && examBoard.marks.total() > 0}">
+                        <div class="exam-progress-head">
+                            <span class="exam-figure" th:text="${examBoard.marks.submittedPercent() + '%'}"></span>
+                            <span class="stat-sub" th:text="${(examBoard.marks.total() - examBoard.marks.pending()) + ' of ' + examBoard.marks.total() + ' submitted'}"></span>
+                        </div>
+                        <div class="exam-bar-track exam-overall">
+                            <span th:style="'width:' + ${examBoard.marks.submittedPercent()} + '%; background:#6366f1'"></span>
+                        </div>
+                        <div class="exam-bars" th:if="${examBoard.marks.pending() > 0}">
+                            <a class="exam-bar" th:each="c : ${examBoard.marks.open()}" th:href="@{/exam/marks(exam=${examBoard.marks.examId})}">
+                                <span class="exam-bar-name" th:text="${c.name}"></span>
+                                <span class="exam-bar-track">
+                                    <span th:style="'flex:' + ${c.submitted} + '; background:#6366f1'"></span>
+                                    <span th:style="'flex:' + ${c.pending()} + '; background:#fdba74'"></span>
+                                </span>
+                                <span class="exam-bar-count" th:text="${c.pending() + ' left'}"></span>
+                            </a>
+                        </div>
+                        <div class="exam-done" th:if="${examBoard.marks.completeClasses() > 0}">
+                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                            <span th:text="${examBoard.marks.pending() == 0 ? 'All mark sheets are submitted' : examBoard.marks.completeClasses() + (examBoard.marks.completeClasses() == 1 ? ' class' : ' classes') + ' fully submitted'}"></span>
+                        </div>
+                    </th:block>
+                    <div class="stat-sub mt-3" th:if="${examBoard.marks == null || examBoard.marks.total() == 0}">
+                        Mark sheets appear once an exam has started and its students have roll numbers.
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-lg-6">
+                <div class="stat-tile">
+                    <div class="stat-label" th:text="${'Result' + (examBoard.result != null ? ' · ' + examBoard.result.examName : '')}"></div>
+                    <th:block th:if="${examBoard.result != null && examBoard.result.total() > 0}">
+                        <div class="exam-ring" th:style="${examBoard.result.ring()}">
+                            <div>
+                                <span class="exam-ring-value" th:text="${examBoard.result.passPercent() + '%'}"></span>
+                                <span class="stat-sub">passed</span>
+                            </div>
+                        </div>
+                        <div class="exam-legend">
+                            <span><i style="background:#10b981"></i> Pass <b th:text="${examBoard.result.passed}"></b></span>
+                            <span><i style="background:#fb7185"></i> Fail <b th:text="${examBoard.result.failed}"></b></span>
+                            <span th:if="${examBoard.result.absent > 0}"><i style="background:#cbd5e1"></i> Absent <b th:text="${examBoard.result.absent}"></b></span>
+                        </div>
+                    </th:block>
+                    <div class="stat-sub mt-3" th:if="${examBoard.result == null || examBoard.result.total() == 0}">
+                        No result processed in this session yet.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </th:block>
 
     <!-- ══════════════════════════════════════════════════════════
          ROW 2 — QUICK ACTIONS (3×2, full width)

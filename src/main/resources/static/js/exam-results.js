@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return /^[=+\-@\t\r]/.test(text) ? '\'' + text : text;
     }
     function button(type, color, iconClass, name, extra) {
-      return Object.assign({ extend: type, className: color, title: title, titleAttr: name, text: '<i class="bi ' + iconClass + '"></i>',
+      return Object.assign({ extend: type, title: title, titleAttr: name, text: '<i class="bi ' + iconClass + ' ' + color + '"></i>',
         exportOptions: { columns: list.map(function (c, i) { return i; }), format: { body: exported } } }, extra || {});
     }
     table = window.jQuery('#rs-list').DataTable({
@@ -194,9 +194,9 @@ document.addEventListener('DOMContentLoaded', function () {
       pageLength: 25,
       lengthMenu: [[5, 10, 25, 50, 100, -1], [5, 10, 25, 50, 100, 'All']],
       layout: { top1Start: { buttons: { dom: { button: { className: 'btn' } }, buttons: [
-        button('excelHtml5', 'btn-success', 'bi-file-excel-fill', 'Excel'),
-        button('csvHtml5', 'btn-info', 'bi-filetype-csv', 'CSV'),
-        button('pdfHtml5', 'btn-danger', 'bi-file-pdf-fill', 'PDF', { orientation: 'landscape', pageSize: list.length > 16 ? 'A3' : 'A4' })
+        button('excelHtml5', 'text-success', 'bi-file-excel-fill', 'Excel'),
+        button('csvHtml5', 'text-info', 'bi-filetype-csv', 'CSV'),
+        button('pdfHtml5', 'text-danger', 'bi-file-pdf-fill', 'PDF', { orientation: 'landscape', pageSize: list.length > 16 ? 'A3' : 'A4' })
       ] } } },
       columns: list.map(function (c) {
         return { data: null, render: function (s, type) {

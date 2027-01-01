@@ -1,5 +1,7 @@
 package com.smsweb.sms.controllers;
 
+import org.springframework.security.core.GrantedAuthority;
+import com.smsweb.sms.services.exam.ExamDashboardService;
 import com.smsweb.sms.config.AcademicYearHolder;
 import com.smsweb.sms.config.SchoolHolder;
 import com.smsweb.sms.models.admin.AcademicYear;
@@ -45,9 +47,9 @@ public class HomeController extends BaseController {
     private final EmployeeService employeeService;
     private final FeeSubmissionService feeSubmissionService;
     private final GrievanceService grievanceService;
+    private final ExamDashboardService examDashboardService;
 
-
-    public HomeController(HttpSession httpSession, AcademicyearService academicyearService, SchoolService schoolService, AcademicYearHolder academicYearHolder, SchoolHolder schoolHolder, HolidayService holidayService, StudentService studentService, EmployeeService employeeService, FeeSubmissionService feeSubmissionService, GrievanceService grievanceService) {
+    public HomeController(HttpSession httpSession, AcademicyearService academicyearService, SchoolService schoolService, AcademicYearHolder academicYearHolder, SchoolHolder schoolHolder, HolidayService holidayService, StudentService studentService, EmployeeService employeeService, FeeSubmissionService feeSubmissionService, GrievanceService grievanceService, ExamDashboardService examDashboardService) {
         this.session = httpSession;
         this.academicyearService = academicyearService;
         this.schoolService = schoolService;
@@ -58,6 +60,7 @@ public class HomeController extends BaseController {
         this.employeeService = employeeService;
         this.feeSubmissionService = feeSubmissionService;
         this.grievanceService = grievanceService;
+        this.examDashboardService = examDashboardService;
     }
 
     @GetMapping("/dashboard")
@@ -171,6 +174,18 @@ public class HomeController extends BaseController {
             //Fetch pending grievances (due today or overdue, not yet closed) for the dashboard panel
             List<Map<String, Object>> pendingGrievances = grievanceService.getPendingDueTodayOrOverdue(school.getId(), academicYear.getId());
             model.addAttribute("pendingGrievances", pendingGrievances);
+
+            // Exam section: "Super Admin" (ROLE_ADMIN) and "Admin" (ROLE_STAFF) only, so nobody else pays for it.
+            if (auth.getAuthorities().stream().map(GrantedAuthority::getAuthority)
+                    .anyMatch(a -> a.equals("ROLE_ADMIN") || a.equals("ROLE_STAFF"))) {
+                try {
+                    examDashboardService.view(school.getId(), academicYear.getId(), LocalDate.now())
+                            .ifPresent(view -> model.addAttribute("examBoard", view));
+                } catch (RuntimeException e) {
+                    // The rest of the dashboard must still open.
+                    log.error("Exam section of the dashboard could not be loaded", e);
+                }
+            }
         }
         return "index";
 

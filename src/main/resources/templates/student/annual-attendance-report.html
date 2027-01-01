@@ -43,6 +43,11 @@
     /* Compact month-wise bar chart, kept to a fixed 40px height so the 4th
        card stays the same size as its 3 siblings instead of growing taller. */
     .trend-bars { display: flex; align-items: flex-end; gap: 3px; height: 40px; }
+    /* Months that have a calendar holiday (amber, as in Show Attendance) */
+    table.table th.holiday-col, table.table td.holiday-col, div.holiday-col {
+      background-color: #ffe8a1; color: #7a5200; box-shadow: none;
+    }
+
     .trend-bars .bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 3px; }
   </style>
 
@@ -120,6 +125,7 @@
         </div>
 
         <div id="annual-attendance-data"></div>
+        <div id="holidayNote" class="small mt-2"></div>
         <!-- Hidden, non-paginated copy of the same table used only for printing,
              so Print always includes every student regardless of which
              DataTable page is currently showing on screen. -->
@@ -186,9 +192,12 @@
       let summary = data.summary || {};
       let months = (summary.monthwiseTrend || []).map(m => m.month);
 
+      const holidays = (summary.monthwiseTrend || []).map(m => m.holidays || []);
+
       renderCards(summary);
-      renderTable(students, months, true);
-      renderTable(students, months, false);
+      renderTable(students, months, holidays, true);
+      renderTable(students, months, holidays, false);
+      renderHolidayNote(holidays, months);
       $('#summaryCardsRow').show();
       $('#btn-classes').show();
     }
@@ -207,16 +216,31 @@
       $('#cardTrendBars').html(bars);
     }
 
-    function renderTable(students, months, interactive){
+    function renderHolidayNote(holidays, months){
+      const note = $('#holidayNote').empty();
+      holidays.forEach((list, i) => {
+        if (list.length) {
+          $('<div>').append($('<strong>').text(months[i] + ': '), document.createTextNode(list.join(', '))).appendTo(note);
+        }
+      });
+      if (note.children().length) {
+        note.prepend('<div class="holiday-col d-inline-block px-2 rounded mb-1">Month with holidays (H = days, left out of the total)</div>');
+      }
+    }
+
+    function renderTable(students, months, holidays, interactive){
       let targetTableId = interactive ? 'annual-attendance-table' : 'annual-attendance-print-table';
       let tbl = `<table class="table table-bordered table-sm" id="${targetTableId}"><thead><tr><th>#</th><th>Student Name</th><th>SR</th><th>PSRN</th>`;
-      months.forEach(m => { tbl += `<th>${m}</th>`; });
+      const holidayClass = i => (holidays[i] && holidays[i].length) ? ' holiday-col' : '';
+      months.forEach((m, i) => {
+        tbl += `<th class="${holidayClass(i).trim()}">${m}${holidayClass(i) ? ` (${holidays[i].length} H)` : ''}</th>`;
+      });
       tbl += `<th>Total</th></tr></thead><tbody class="table-group-divider">`;
 
       students.forEach((s, idx) => {
         tbl += `<tr><td>${idx + 1}</td><td>${s.studentName || ''}</td><td>${s.srNo || ''}</td><td>${s.psrn || ''}</td>`;
-        (s.months || []).forEach(mc => {
-          tbl += `<td class="text-center">${mc.present}/${mc.totalDays}</td>`;
+        (s.months || []).forEach((mc, i) => {
+          tbl += `<td class="text-center${holidayClass(i)}">${mc.present}/${mc.totalDays}</td>`;
         });
         tbl += `<td class="text-center"><strong>${s.yearlyPresent}/${s.yearlyTotalDays}</strong></td></tr>`;
       });
