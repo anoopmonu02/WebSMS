@@ -110,9 +110,11 @@ table.grid th { font-weight: 700; }
 /* School logo behind the card. It is an image, not a background, so it prints without "Background graphics". */
 .rc-frame { position: relative; z-index: 0; }
 .rc-watermark { position: absolute; z-index: -1; top: 44%; left: 50%; width: 120mm; height: 120mm; object-fit: contain; transform: translate(-50%, -50%); opacity: .09; }
-.rc-head { display: flex; align-items: center; gap: 4mm; text-align: center; line-height: 1.4; }
-.rc-head > div { flex: 1; }
-.rc-head img, .rc-head .rc-space { width: 20mm; height: 20mm; object-fit: contain; flex: none; }
+.rc-head { text-align: center; line-height: 1.4; }
+.rc-head-row { display: flex; gap: 4mm; }
+.rc-head-text { flex: 1; min-width: 0; }
+.rc-logo { position: relative; width: 26mm; flex: none; }
+.rc-logo img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
 .rc-school { font-size: 21px; font-weight: 700; text-transform: uppercase; }
 .rc-title { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
 .rc-exam { font-size: 13px; font-weight: 700; font-style: italic; }
@@ -126,6 +128,8 @@ table.grid th { font-weight: 700; }
 .rc-body { display: flex; align-items: flex-start; margin-top: 3mm; }
 .rc-left { flex: 1; min-width: 0; }
 .rc-side { width: 50mm; flex: none; margin-left: -1px; }
+/* Fixed layout: subject columns are always equal, so the rules fall in the same place on every student's card. */
+.rc-marks { table-layout: fixed; }
 .rc-marks td { height: 9mm; }
 .rc-marks .rc-label { text-align: left; width: 24mm; font-size: 11px; text-transform: uppercase; }
 .rc-subjects th { height: 34mm; vertical-align: middle; }
@@ -133,7 +137,10 @@ table.grid th { font-weight: 700; }
 .rc-many th, .rc-many td { padding: 3px 1px; font-size: 11px; }
 .rc-total td { font-weight: 700; font-size: 14px; }
 .rc-many .rc-total td { font-size: 11.5px; }
+/* Twelve or more subjects: smaller total, so a failed mark such as "100 F" still fits on one line. */
+.rc-tight .rc-total td { font-size: 9px; letter-spacing: -.3px; }
 .rc-fail { white-space: nowrap; }
+.rc-many .rc-fail { white-space: normal; }
 .rc-small { font-size: 10.5px; margin-top: 2px; }
 .rc-att { table-layout: fixed; margin-top: 3mm; }
 .rc-att th, .rc-att td { padding: 1px; height: 5.5mm; font-size: 10px; }

@@ -35,6 +35,8 @@ import java.util.regex.Pattern;
 public class PrintHeaderService {
 
     private static final Logger log = LoggerFactory.getLogger(PrintHeaderService.class);
+    private static final String ENGLISH = "EN";
+    private static final String LOCAL = "LOCAL";
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private static final long MAX_STAMP_BYTES = 1024 * 1024;
@@ -68,6 +70,7 @@ public class PrintHeaderService {
             form.setPhone(h.getPhone());
             form.setEmail(h.getEmail());
             form.setWebsite(h.getWebsite());
+            form.setReportLanguage(LOCAL.equals(h.getReportLanguage()) ? LOCAL : ENGLISH);
         } else {
             School school = school(schoolId);
             form.setInstitutionName(school.getSchoolName());
@@ -77,6 +80,14 @@ public class PrintHeaderService {
             form.setWebsite(school.getWebsite());
         }
         return form;
+    }
+
+    /** The header the exam reports print, in the language chosen on School Profile. */
+    @Transactional(readOnly = true)
+    public PrintHeaderView forReports(Long schoolId) {
+        boolean local = headers.findBySchool_Id(schoolId)
+                .map(h -> LOCAL.equals(h.getReportLanguage())).orElse(false);
+        return view(schoolId, local);
     }
 
     /** The header as printed. With local = true each local-language value wins, else the English one is used. */
@@ -131,6 +142,7 @@ public class PrintHeaderService {
         header.setSubLineLocal(ExamText.optional(form.getSubLineLocal(), "Sub line (local language)", 200));
         header.setAddress(ExamText.optional(form.getAddress(), "Address", 500));
         header.setAddressLocal(ExamText.optional(form.getAddressLocal(), "Address (local language)", 500));
+        header.setReportLanguage(LOCAL.equals(form.getReportLanguage()) ? LOCAL : ENGLISH);
         header.setPhone(ExamText.optional(form.getPhone(), "Phone", 100));
         String email = ExamText.optional(form.getEmail(), "Email", 100);
         if (email != null && !EMAIL.matcher(email).matches()) {

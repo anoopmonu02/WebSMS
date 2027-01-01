@@ -186,7 +186,7 @@ public class ExamPrintController extends BaseController {
     public String timetablePrint(@RequestParam Long exam, @RequestParam Long medium, Model model) {
         School school = school(model);
         ExamDetails details = exam(model, exam);
-        model.addAttribute("headerView", printHeaders.view(school.getId(), true));
+        model.addAttribute("headerView", printHeaders.forReports(school.getId()));
         model.addAttribute("table", prints.timetable(school, details, lookup.medium(medium).getId()));
         return "exam/print/timetable";
     }
@@ -342,10 +342,10 @@ public class ExamPrintController extends BaseController {
         return "exam/report-select";
     }
 
-    /** Header and titles shared by the English prints. */
+    /** Header and titles shared by the prints. */
     private ExamDetails common(Long examId, Long grade, Long medium, Model model) {
         ExamDetails details = exam(model, examId);
-        model.addAttribute("headerView", printHeaders.view(school(model).getId(), false));
+        model.addAttribute("headerView", printHeaders.forReports(school(model).getId()));
         model.addAttribute("examName", details.getExamination().getExaminationName());
         model.addAttribute("sessionName", details.getAcademicYear().getSessionFormat());
         model.addAttribute("grade", lookup.grade(grade).getGradeName());

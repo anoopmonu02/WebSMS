@@ -7,6 +7,7 @@ import com.smsweb.sms.models.student.Attendance;
 import com.smsweb.sms.models.student.AttendanceConfirmation;
 import com.smsweb.sms.repositories.admin.MonthmappingRepository;
 import com.smsweb.sms.repositories.student.AttendanceConfirmationRepository;
+import com.smsweb.sms.services.admin.HolidayService;
 import com.smsweb.sms.services.mobile.MobileAcademicYearService;
 import com.smsweb.sms.services.student.StudentService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,6 +31,9 @@ import org.slf4j.LoggerFactory;
  * GET /api/v1/attendance/monthly?year=2025&month=4[&academicStudentId=..]
  * GET /api/v1/attendance/yearly[?academicStudentId=..]
  *
+ * The monthly response also lists the month's holidays from the holiday calendar ({@code holidays}:
+ * date and name). They don't depend on attendance confirmation and aren't counted as working days.
+ *
  * academicStudentId is optional on both — omit it for "current year" (JWT
  * default), or pass a value from GET /api/v1/student/academic-years to view a
  * different enrollment year. See MobileAcademicYearService.resolveTargetAcademicStudent
@@ -44,15 +48,18 @@ public class MobileAttendanceController {
     private final MobileAcademicYearService academicYearService;  // new, mobile-only
     private final AttendanceConfirmationRepository confirmationRepository; // new, mobile-only
     private final MonthmappingRepository monthmappingRepository;  // new, mobile-only — academic-year month ordering
+    private final HolidayService holidayService;
 
     public MobileAttendanceController(StudentService studentService,
                                        MobileAcademicYearService academicYearService,
                                        AttendanceConfirmationRepository confirmationRepository,
-                                       MonthmappingRepository monthmappingRepository) {
+                                       MonthmappingRepository monthmappingRepository,
+                                       HolidayService holidayService) {
         this.studentService = studentService;
         this.academicYearService = academicYearService;
         this.confirmationRepository = confirmationRepository;
         this.monthmappingRepository = monthmappingRepository;
+        this.holidayService = holidayService;
     }
 
     /** Dates confirmed by admin within [start, end] for this school+academic year.
@@ -142,6 +149,11 @@ public class MobileAttendanceController {
         result.put("absentDays",        absent);
         result.put("attendancePercent", pct);
         result.put("days",              days);
+        result.put("holidays",          holidayService
+                .holidayDates(target.get().getAcademicYear().getId(), target.get().getSchool().getId(), startLocal, endLocal)
+                .entrySet().stream()
+                .map(h -> Map.of("date", h.getKey().toString(), "name", h.getValue()))
+                .toList());
 
         return ResponseEntity.ok(ApiResponse.success(result));
     }

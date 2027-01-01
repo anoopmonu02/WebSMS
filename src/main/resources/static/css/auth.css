@@ -1,0 +1,118 @@
+/* Sign-in and forgot-password screens only. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; }
+
+.page-bg { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; position: relative;
+    background: url('../images/back1.jpg') no-repeat center / cover; }
+.page-bg::before { content: ''; position: absolute; inset: 0; background: rgba(12, 74, 110, .68);
+    backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); }
+
+.auth-card { position: relative; z-index: 1; display: grid; grid-template-columns: 100%; width: 920px; max-width: 100%;
+    min-height: 580px; background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 30px 70px rgba(2, 30, 50, .45); }
+
+.form-side { grid-area: 1 / 1; width: 58%; display: flex; flex-direction: column; justify-content: center; padding: 44px; }
+.side-login { justify-self: end; }
+.side-forgot { justify-self: start; }
+
+.form-heading { text-align: center; font-size: 26px; font-weight: 700; color: #0c4a6e; margin-bottom: 6px; }
+.form-sub { text-align: center; font-size: 13.5px; color: #64748b; margin-bottom: 28px; line-height: 1.5; }
+.form-label { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+
+.field { display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1.5px solid #d1d5db; border-radius: 10px;
+    background: #fff; transition: border-color .2s, box-shadow .2s; }
+.field:focus-within { border-color: #0284c7; box-shadow: 0 0 0 4px rgba(2, 132, 199, .14); }
+.field > i { color: #64748b; }
+.field:focus-within > i { color: #0284c7; }
+.field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; padding: 12px 0; font-size: 14.5px; }
+.eye { border: 0; background: none; color: #64748b; padding: 4px; border-radius: 6px; cursor: pointer; }
+.eye:focus-visible { outline: 2px solid #0284c7; }
+.hint { font-size: 12px; color: #6b7280; margin-top: 7px; }
+
+.btn-primary-auth { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 14px;
+    padding: 13px 20px; border: 0; border-radius: 10px; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+    background: linear-gradient(110deg, #0369a1 0%, #0284c7 40%, #38bdf8 100%); background-size: 180% 100%;
+    transition: background-position .45s, transform .15s, box-shadow .25s; }
+.btn-primary-auth:hover:not(:disabled) { background-position: 100% 0; transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(2, 132, 199, .35); }
+.btn-primary-auth:active:not(:disabled) { transform: scale(.98); box-shadow: none; }
+.btn-primary-auth:disabled { opacity: .7; cursor: not-allowed; }
+
+.forgot-link { display: block; width: fit-content; margin: 10px 0 0 auto; font-size: 12.5px; color: #0284c7; text-decoration: none; }
+.back-link { display: flex; justify-content: center; gap: 6px; margin-top: 20px; font-size: 13px; font-weight: 500;
+    color: #0284c7; text-decoration: none; }
+.forgot-link:hover, .back-link:hover { text-decoration: underline; }
+
+.alert-box { display: flex; gap: 9px; align-items: flex-start; border: 1px solid; border-radius: 10px; padding: 11px 14px;
+    font-size: 13px; line-height: 1.5; margin-bottom: 16px; }
+.alert-error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.alert-info-box { background: #f0f9ff; border-color: #bae6fd; color: #0369a1; }
+.alert-success-box { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+
+.panel-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 30px;
+    font-size: 11px; color: #9ca3af; }
+.version-badge { background: #e0f2fe; color: #0284c7; border: 1px solid #bae6fd; border-radius: 10px; padding: 2px 10px;
+    font-size: 10.5px; font-weight: 600; }
+
+/* ── Sliding brand panel: covers whichever form is not active ── */
+.brand-panel { position: absolute; top: 0; left: 0; width: 42%; height: 100%; z-index: 2; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; padding: 36px 30px; color: #fff; text-align: center;
+    background: radial-gradient(rgba(255,255,255,.11) 1px, transparent 1.5px) 0 0 / 22px 22px,
+                linear-gradient(160deg, #0c4a6e 0%, #0369a1 55%, #0284c7 100%); }
+.brand-panel::before, .brand-panel::after { content: ''; position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,.1); }
+.brand-panel::before { width: 340px; height: 340px; top: -110px; left: -110px; }
+.brand-panel::after { width: 240px; height: 240px; bottom: -70px; right: -70px; }
+.auth-card[data-view="forgot"] .brand-panel { left: 58%; }
+
+/* Soft wave on the panel's inner edge: a solid part plus a 40px wave strip, mirrored with the view. */
+@media (min-width: 701px) {
+    .brand-panel {
+        --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 600' preserveAspectRatio='none'%3E%3Cpath d='M0 0H18C46 100 46 200 22 300S-2 500 18 600H0Z'/%3E%3C/svg%3E");
+        -webkit-mask: linear-gradient(#000 0 0) left / calc(100% - 39px) 100% no-repeat, var(--wave) right / 40px 100% no-repeat;
+        mask: linear-gradient(#000 0 0) left / calc(100% - 39px) 100% no-repeat, var(--wave) right / 40px 100% no-repeat;
+    }
+    .auth-card[data-view="forgot"] .brand-panel {
+        --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 600' preserveAspectRatio='none'%3E%3Cpath d='M40 0H22C-6 100 -6 200 18 300S42 500 22 600H40Z'/%3E%3C/svg%3E");
+        -webkit-mask-position: right, left;
+        mask-position: right, left;
+    }
+}
+.brand-content { position: relative; z-index: 1; width: 100%; max-width: 300px; flex-shrink: 0; transition: opacity .12s; }
+.brand-panel.moving .brand-content { opacity: 0; }
+/* Logo and text return while the panel is still settling, so nothing pops in after it stops. */
+.brand-panel.moving.revealing .brand-content { opacity: 1; transition: opacity .4s ease .06s; }
+
+.logo-ring { width: 108px; height: 108px; margin: 0 auto 20px; border-radius: 50%; background: #fff; padding: 12px;
+    box-shadow: 0 0 0 8px rgba(255,255,255,.14), 0 12px 30px rgba(0,0,0,.25); }
+.logo-ring img { width: 100%; height: 100%; object-fit: contain; }
+.portal-title { font-size: 25px; font-weight: 700; letter-spacing: .4px; }
+.portal-tagline { font-size: 13.5px; color: rgba(255,255,255,.8); margin: 6px 0 22px; }
+.powered-pill { display: inline-block; font-size: 11px; padding: 5px 14px; border-radius: 20px;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); }
+.steps-list { display: none; list-style: none; padding: 0; margin: 0 auto 24px; max-width: 250px; text-align: left; }
+.auth-card[data-view="forgot"] .steps-list { display: block; }
+.steps-list li { display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: rgba(255,255,255,.85); margin-bottom: 12px; }
+.steps-list li span { flex-shrink: 0; width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%;
+    font-size: 11px; font-weight: 700; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); }
+
+.shake { animation: shake .45s ease; }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+/* ── Phone: panel on top, one form below ── */
+@media (max-width: 700px) {
+    .form-side { width: 100%; }
+    .auth-card { display: flex; flex-direction: column; min-height: 0; }
+    .form-side { padding: 30px 22px; }
+    .auth-card[data-view="login"] .side-forgot, .auth-card[data-view="forgot"] .side-login { display: none; }
+    .brand-panel, .auth-card[data-view="forgot"] .brand-panel { position: relative; left: 0; width: 100%; height: 210px; padding: 20px; order: -1; flex-shrink: 0; }
+    .brand-panel.moving { position: absolute; }
+    .logo-ring { width: 76px; height: 76px; padding: 9px; margin-bottom: 14px; }
+    .portal-title { font-size: 20px; }
+    .portal-tagline { margin-bottom: 0; }
+    .powered-pill, .auth-card[data-view="forgot"] .steps-list { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* The two forms overlap in the middle, so only the active one is painted (the swap happens under the panel). */
+.auth-card[data-view="login"] .side-forgot, .auth-card[data-view="forgot"] .side-login { visibility: hidden; }

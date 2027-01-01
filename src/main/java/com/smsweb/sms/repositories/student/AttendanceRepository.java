@@ -60,6 +60,16 @@ public interface AttendanceRepository extends JpaRepository<Attendance,Long> {
 
     List<Attendance> findByAcademicStudentInAndAttendanceDateBetween(List<AcademicStudent> students, Date startDate, Date endDate);
 
+    /**
+     * Rows of one session for the given students, from (inclusive) to (exclusive), oldest row first.
+     * Backs the Show Attendance and Annual Attendance screens, so both count the same rows.
+     */
+    @Query("SELECT a FROM Attendance a WHERE a.academicStudent IN :students AND a.academicYear.id = :academicYearId " +
+           "AND a.attendanceDate >= :from AND a.attendanceDate < :to ORDER BY a.id")
+    List<Attendance> findSessionAttendance(@Param("students") List<AcademicStudent> students,
+                                           @Param("academicYearId") Long academicYearId,
+                                           @Param("from") Date from, @Param("to") Date to);
+
     @Query("SELECT a.attendanceDate, " +
             "SUM(CASE WHEN a.isPresent = true THEN 1 ELSE 0 END) as presentCount, " +
             "SUM(CASE WHEN a.isPresent = false THEN 1 ELSE 0 END) as absentCount " +

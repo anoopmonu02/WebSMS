@@ -16,6 +16,7 @@ public class PrintHeaderForm {
     private String phone;
     private String email;
     private String website;
+    private String reportLanguage = "EN";
     private boolean removeLogo;
     private boolean removeStamp;
 }

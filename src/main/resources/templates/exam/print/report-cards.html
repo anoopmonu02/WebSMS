@@ -20,15 +20,18 @@
   <div class="rc-frame">
     <img class="rc-watermark" th:if="${headerView.hasLogo()}" th:src="@{/exam/print-logo}" alt="">
     <div class="rc-head">
-      <img th:if="${headerView.hasLogo()}" th:src="@{/exam/print-logo}" alt="">
-      <div>
-        <div class="rc-title">REPORT CARD</div>
-        <div class="rc-exam" th:text="${examName} + ' · Session ' + ${cardSession}"></div>
-        <div class="rc-school" th:text="${headerView.name()}"></div>
-        <div th:if="${!#strings.isEmpty(headerView.subLine())}" th:text="${headerView.subLine()}"></div>
-        <div th:if="${!#strings.isEmpty(headerView.address())}" th:text="${headerView.address()}"></div>
+      <div class="rc-title">REPORT CARD</div>
+      <!--/* The logo is as tall as the lines beside it; the empty box keeps them centred. */-->
+      <div class="rc-head-row">
+        <div class="rc-logo" th:if="${headerView.hasLogo()}"><img th:src="@{/exam/print-logo}" alt=""></div>
+        <div class="rc-head-text">
+          <div class="rc-exam" th:text="${examName} + ' · Session ' + ${cardSession}"></div>
+          <div class="rc-school" th:text="${headerView.name()}"></div>
+          <div th:if="${!#strings.isEmpty(headerView.subLine())}" th:text="${headerView.subLine()}"></div>
+          <div th:if="${!#strings.isEmpty(headerView.address())}" th:text="${headerView.address()}"></div>
+        </div>
+        <div class="rc-logo" th:if="${headerView.hasLogo()}"></div>
       </div>
-      <span class="rc-space" th:if="${headerView.hasLogo()}"></span>
     </div>
 
     <table class="rc-box rc-student">
@@ -44,7 +47,7 @@
 
     <div class="rc-body">
       <div class="rc-left">
-        <table class="rc-box rc-marks" th:classappend="${#lists.size(c.lines()) > 8} ? 'rc-many' : ''">
+        <table class="rc-box rc-marks" th:classappend="${#lists.size(c.lines()) > 11} ? 'rc-many rc-tight' : (${#lists.size(c.lines()) > 8} ? 'rc-many' : '')">
           <tr class="rc-subjects">
             <th class="rc-label">Subjects</th>
             <th th:each="l : ${c.lines()}"><span th:text="${#strings.toUpperCase(l.subject())} + (${l.counted()} ? '' : ' *')"></span></th>

@@ -18,4 +18,7 @@ public interface SmsMessageAttachmentRepository extends JpaRepository<SmsMessage
      * per row.
      */
     List<SmsMessageAttachment> findAllBySmsMessage_IdInOrderByIdAsc(List<Long> smsMessageIds);
+
+    /** How many messages still use a stored file (a multi-class send shares one file). */
+    long countByStoredFileName(String storedFileName);
 }

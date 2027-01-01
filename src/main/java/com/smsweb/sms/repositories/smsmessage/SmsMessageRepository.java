@@ -119,4 +119,22 @@ public interface SmsMessageRepository extends JpaRepository<SmsMessage, Long> {
     int insertClassRecipientsByMedium(@Param("messageId") Long messageId, @Param("schoolId") Long schoolId,
                                       @Param("gradeId") Long gradeId, @Param("sectionId") Long sectionId,
                                       @Param("mediumId") Long mediumId);
+
+    /** Sent Messages screen: one school's bulk notifications in a time range, newest first. */
+    @Query("SELECT m FROM SmsMessage m LEFT JOIN FETCH m.grade LEFT JOIN FETCH m.section " +
+            "LEFT JOIN FETCH m.createdBy " +
+            "WHERE m.school.id = :schoolId AND m.messageType = '" + SmsMessage.MESSAGE_TYPE_NOTIFICATION + "' " +
+            "AND m.recipientType IN :recipientTypes AND m.createdAt >= :from AND m.createdAt < :to " +
+            "ORDER BY m.createdAt DESC, m.id DESC")
+    List<SmsMessage> findSentBulkNotifications(@Param("schoolId") Long schoolId,
+                                               @Param("recipientTypes") List<String> recipientTypes,
+                                               @Param("from") Date from, @Param("to") Date to);
+
+    @Query(value = "SELECT sms_message_id, COUNT(*) FROM sms_message_recipients " +
+            "WHERE sms_message_id IN (:ids) GROUP BY sms_message_id", nativeQuery = true)
+    List<Object[]> countRecipientsByMessageIds(@Param("ids") List<Long> ids);
+
+    @Query("SELECT c.smsMessage.id, c.content FROM SmsConversation c " +
+            "WHERE c.smsMessage.id IN :ids ORDER BY c.id")
+    List<Object[]> findContentsByMessageIds(@Param("ids") List<Long> ids);
 }

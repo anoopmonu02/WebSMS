@@ -32,4 +32,9 @@ public interface SmsMessageReadStatusRepository extends JpaRepository<SmsMessage
            "WHERE r.academicStudent.id = :academicStudentId AND r.isRead = false")
     int markAllExistingAsRead(@Param("academicStudentId") Long academicStudentId,
                                @Param("readAt") LocalDateTime readAt);
+
+    /** Read-status rows have no cascade from SmsMessage, so they are removed before the message. */
+    @Modifying
+    @Query("DELETE FROM SmsMessageReadStatus r WHERE r.smsMessage.id IN :messageIds")
+    int deleteByMessageIds(@Param("messageIds") List<Long> messageIds);
 }

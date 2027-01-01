@@ -139,7 +139,7 @@ public class ExamLayer3Controller extends BaseController {
     public String print(@RequestParam Long exam, @RequestParam Long grade, @RequestParam Long medium, Model model) {
         School school = school(model);
         ExamDetails details = exam(model, exam);
-        model.addAttribute("headerView", printHeaders.view(school.getId(), false));
+        model.addAttribute("headerView", printHeaders.forReports(school.getId()));
         model.addAttribute("examName", details.getExamination().getExaminationName());
         model.addAttribute("sessionName", details.getAcademicYear().getSessionFormat());
         model.addAttribute("gradeName", ExamLookup.gradeLabel(lookup.grade(grade)));

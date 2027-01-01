@@ -1,5 +1,16 @@
 package com.smsweb.sms.services.mobile;
 
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.LinkedHashSet;
+import java.util.ArrayList;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronization;
+import jakarta.annotation.PreDestroy;
+import com.google.firebase.messaging.SendResponse;
+import com.google.firebase.messaging.AndroidConfig;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.messaging.*;
 import com.smsweb.sms.models.mobile.FcmDeviceToken;
@@ -30,6 +41,14 @@ import org.slf4j.LoggerFactory;
 @Service
 public class PushNotificationService {
     private static final Logger log = LoggerFactory.getLogger(PushNotificationService.class);
+
+    private static final int FCM_BATCH_SIZE = 500;   // Firebase's limit per sendEach call
+    private static final int TOKEN_QUERY_SIZE = 1000;
+
+    // Own small pool so a large send never uses request or scheduler threads. When the queue is
+    // full the caller sends it itself, so nothing is dropped.
+    private final ExecutorService sender = new ThreadPoolExecutor(2, 2, 0L, TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<>(1000), new ThreadPoolExecutor.CallerRunsPolicy());
 
     private final FcmDeviceTokenRepository tokenRepository;
     private final AcademicStudentService academicStudentService;
@@ -147,31 +166,19 @@ public class PushNotificationService {
     /**
      * Sends the same title/body to every device registered for each of the
      * given students, tagged with [type] so the app knows which tab to open
-     * on tap. Called from several places now (complaints, general notices,
+     * on tap. Called from several places (complaints, general notices,
      * absent-student notices, birthday notices, fee reminders, fee
-     * submission confirmations, exam-result declarations) — some of those
-     * callers are inside their own @Transactional method, so this must never
-     * let an exception escape and roll back a save that already succeeded.
-     * Every failure is logged and swallowed instead.
+     * submission confirmations, exam-result declarations).
      *
-     * Every push's data payload also carries the recipient's own
-     * academicStudentId (student.getId()) — additive field, existing app
-     * builds that don't read it are unaffected. Lets the Flutter app switch
-     * to the right child before deep-linking, for a parent who has this
-     * push's student as a sibling of, not currently, their active child.
+     * Returns immediately: the push goes out on a background thread, so a
+     * save never waits for Firebase. If the caller is inside a transaction,
+     * it is sent only after that transaction commits. Failures are logged and
+     * never reach the caller. A push still queued when the server stops is
+     * lost; the message itself is already saved and visible in the app.
      *
-     * @Transactional is required here (not on the private sendOne/cleanup
-     * path — self-invoked private methods bypass Spring's proxy, so the
-     * annotation has no effect there) because dead-token cleanup below does
-     * a repository delete, which needs an active EntityManager transaction.
-     * Without it, the very first dead token in a batch throws
-     * TransactionRequiredException, which is only caught by this method's
-     * own outer catch — aborting delivery to every remaining
-     * student/device in the same call. (Root-caused 2026-08-12 from
-     * production logs: a stale token from an app reinstall triggered this
-     * exact abort, silently blocking the whole notification batch.)
+     * Every push's data payload carries the recipient's academicStudentId, so
+     * the app can switch to the right child before deep-linking.
      */
-    @Transactional
     public void sendToStudents(List<AcademicStudent> students, String title, String body, String type) {
         try {
             if (!isEnabled()) {
@@ -180,82 +187,110 @@ public class PushNotificationService {
             }
             if (students == null || students.isEmpty()) return;
 
-            log.info("Push send starting: type={} title={} recipientStudents={}",
-                    type, title, students.size());
+            // Only ids cross to the sender thread: entities must not be lazy-loaded there
+            List<Long> studentIds = students.stream().map(AcademicStudent::getId).distinct().toList();
+            Runnable send = () -> sender.execute(() -> deliver(studentIds, title, body, type));
 
-            int totalTokens = 0;
-            int sent = 0;
-            int failed = 0;
-            int removed = 0;
-
-            for (AcademicStudent student : students) {
-                List<FcmDeviceToken> tokens = tokenRepository.findAllByAcademicStudent_Id(student.getId());
-                if (tokens.isEmpty()) {
-                    log.debug("No registered device tokens for studentId={} — nothing to send.", student.getId());
-                    continue;
-                }
-                totalTokens += tokens.size();
-                for (FcmDeviceToken deviceToken : tokens) {
-                    switch (sendOne(deviceToken.getToken(), title, body, type, student.getId())) {
-                        case SENT -> sent++;
-                        case FAILED -> failed++;
-                        case REMOVED -> removed++;
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        send.run();
                     }
+                });
+            } else {
+                send.run();
+            }
+        } catch (Exception e) {
+            log.warn("sendToStudents failed — push notification skipped, caller unaffected", e);
+        }
+    }
+
+    /** Runs on a sender thread: one token query per chunk of students, then Firebase batches. */
+    private void deliver(List<Long> studentIds, String title, String body, String type) {
+        try {
+            log.info("Push send starting: type={} title={} recipientStudents={}", type, title, studentIds.size());
+
+            List<String> tokens = new ArrayList<>();
+            List<Message> messages = new ArrayList<>();
+            for (int i = 0; i < studentIds.size(); i += TOKEN_QUERY_SIZE) {
+                List<Long> chunk = studentIds.subList(i, Math.min(i + TOKEN_QUERY_SIZE, studentIds.size()));
+                // Only the two values needed: no student entities are loaded
+                for (Object[] row : tokenRepository.findTokensByAcademicStudentIds(chunk)) {
+                    String token = (String) row[0];
+                    tokens.add(token);
+                    messages.add(toMessage(token, title, body, type, (Long) row[1]));
                 }
             }
 
+            int sent = 0;
+            int failed = 0;
+            Set<String> deadTokens = new LinkedHashSet<>();
+            for (int i = 0; i < messages.size(); i += FCM_BATCH_SIZE) {
+                int end = Math.min(i + FCM_BATCH_SIZE, messages.size());
+                try {
+                    List<SendResponse> responses =
+                            FirebaseMessaging.getInstance().sendEach(messages.subList(i, end)).getResponses();
+                    for (int k = 0; k < responses.size(); k++) {
+                        SendResponse response = responses.get(k);
+                        if (response.isSuccessful()) {
+                            sent++;
+                            continue;
+                        }
+                        failed++;
+                        MessagingErrorCode code = response.getException().getMessagingErrorCode();
+                        if (code == MessagingErrorCode.UNREGISTERED || code == MessagingErrorCode.INVALID_ARGUMENT) {
+                            // App was uninstalled, or the token is otherwise dead
+                            deadTokens.add(tokens.get(i + k));
+                        } else {
+                            log.warn("Push send failed: type={} errorCode={} token=...{}",
+                                    type, code, tail(tokens.get(i + k)), response.getException());
+                        }
+                    }
+                } catch (FirebaseMessagingException e) {
+                    failed += end - i;
+                    log.warn("Push batch failed: type={} size={}", type, end - i, e);
+                }
+            }
+
+            if (!deadTokens.isEmpty()) {
+                tokenRepository.deleteAllByTokenIn(new ArrayList<>(deadTokens));
+            }
             log.info("Push send finished: type={} recipientStudents={} tokensAttempted={} sent={} failed={} deadTokensRemoved={}",
-                    type, students.size(), totalTokens, sent, failed, removed);
+                    type, studentIds.size(), messages.size(), sent, failed, deadTokens.size());
         } catch (Exception e) {
-            log.warn("sendToStudents failed — push notification skipped, caller unaffected", e);
+            log.warn("Push delivery failed: type={} title={}", type, title, e);
+        }
+    }
+
+    private static Message toMessage(String token, String title, String body, String type, Long academicStudentId) {
+        Message.Builder builder = Message.builder()
+                .setToken(token)
+                .setNotification(Notification.builder().setTitle(title).setBody(body).build())
+                // Ask Android to deliver at once even when the phone is idle
+                .setAndroidConfig(AndroidConfig.builder().setPriority(AndroidConfig.Priority.HIGH).build())
+                .putData("type", type != null ? type : TYPE_COMPLAINT);
+        if (academicStudentId != null) {
+            builder.putData("academicStudentId", String.valueOf(academicStudentId));
+        }
+        return builder.build();
+    }
+
+    @PreDestroy
+    void shutdown() {
+        sender.shutdown();
+        try {
+            if (!sender.awaitTermination(20, TimeUnit.SECONDS)) {
+                log.warn("Push sender stopped with notifications still queued");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
     /** Back-compat overload — defaults to the original "complaint" tagging. */
     public void sendToStudents(List<AcademicStudent> students, String title, String body) {
         sendToStudents(students, title, body, TYPE_COMPLAINT);
-    }
-
-    /** Outcome of a single-token send attempt — rolled up into the summary log line in sendToStudents. */
-    private enum SendResult { SENT, FAILED, REMOVED }
-
-    private SendResult sendOne(String token, String title, String body, String type, Long academicStudentId) {
-        Message.Builder builder = Message.builder()
-                .setToken(token)
-                .setNotification(Notification.builder().setTitle(title).setBody(body).build())
-                .putData("type", type != null ? type : TYPE_COMPLAINT);
-        if (academicStudentId != null) {
-            builder.putData("academicStudentId", String.valueOf(academicStudentId));
-        }
-        Message message = builder.build();
-        try {
-            String messageId = FirebaseMessaging.getInstance().send(message);
-            log.info("Push sent OK: studentId={} type={} messageId={} token=...{}",
-                    academicStudentId, type, messageId, tail(token));
-            return SendResult.SENT;
-        } catch (FirebaseMessagingException e) {
-            if (e.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED
-                    || e.getMessagingErrorCode() == MessagingErrorCode.INVALID_ARGUMENT) {
-                // App was uninstalled, or the token is otherwise dead — stop trying it.
-                log.info("Push token dead, removing: studentId={} errorCode={} token=...{}",
-                        academicStudentId, e.getMessagingErrorCode(), tail(token));
-                try {
-                    tokenRepository.deleteByToken(token);
-                    return SendResult.REMOVED;
-                } catch (Exception cleanupEx) {
-                    // Never let a cleanup failure abort delivery to the rest of the
-                    // batch — log it and move on; the dead row just gets retried
-                    // (and re-logged) on the next send instead of blocking today's.
-                    log.warn("Failed to remove dead FCM token (non-fatal — will retry cleanup next send): studentId={} token=...{}",
-                            academicStudentId, tail(token), cleanupEx);
-                    return SendResult.FAILED;
-                }
-            } else {
-                log.warn("Push send failed: studentId={} type={} errorCode={} token=...{}",
-                        academicStudentId, type, e.getMessagingErrorCode(), tail(token), e);
-                return SendResult.FAILED;
-            }
-        }
     }
 
     /** Last 8 chars of a token, for log correlation without dumping the full value repeatedly. */

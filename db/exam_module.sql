@@ -499,6 +499,12 @@ SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHE
     'ALTER TABLE print_header ADD COLUMN stamp_file VARCHAR(255) NULL', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
+-- Language of the exam report header: 'LOCAL', or NULL / 'EN' for English
+SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                 AND TABLE_NAME = 'print_header' AND COLUMN_NAME = 'report_language') = 0,
+    'ALTER TABLE print_header ADD COLUMN report_language VARCHAR(5) NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
 -- ============================================================================
 -- Stage 8: publish results to the parent app
 -- ============================================================================
