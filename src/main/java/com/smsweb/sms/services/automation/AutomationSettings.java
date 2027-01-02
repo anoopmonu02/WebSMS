@@ -56,6 +56,11 @@ public class AutomationSettings {
     private String reportDayOfMonth = "1"; // "1".."28" or "LAST"
     private List<String> reportRecipients = new ArrayList<>();
 
+    // Daily fee report (collected and cancelled receipts)
+    private boolean feeReportOn;
+    private LocalTime feeReportTime = LocalTime.of(18, 0);
+    private List<String> feeReportRecipients = new ArrayList<>();
+
     /** True when the account can send: a sender, a server, and a saved password if the server needs a login. */
     public boolean isAccountReady() {
         return !mailSender.isBlank() && !mailHost.isBlank() && (!mailAuth || !mailPasswordEncrypted.isBlank());
@@ -105,6 +110,13 @@ public class AutomationSettings {
     public void setReminderGapMinutes(int v) { this.reminderGapMinutes = v; }
     public List<String> getReminderRecipients() { return reminderRecipients; }
     public void setReminderRecipients(List<String> v) { this.reminderRecipients = v == null ? new ArrayList<>() : v; }
+
+    public boolean isFeeReportOn() { return feeReportOn; }
+    public void setFeeReportOn(boolean v) { this.feeReportOn = v; }
+    public LocalTime getFeeReportTime() { return feeReportTime; }
+    public void setFeeReportTime(LocalTime v) { this.feeReportTime = v; }
+    public List<String> getFeeReportRecipients() { return feeReportRecipients; }
+    public void setFeeReportRecipients(List<String> v) { this.feeReportRecipients = v == null ? new ArrayList<>() : v; }
 
     public boolean isReportOn() { return reportOn; }
     public void setReportOn(boolean v) { this.reportOn = v; }

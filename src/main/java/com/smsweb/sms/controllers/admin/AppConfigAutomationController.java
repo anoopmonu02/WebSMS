@@ -9,6 +9,7 @@ import com.smsweb.sms.services.automation.AutomationMailService;
 import com.smsweb.sms.services.automation.AutomationSettings;
 import com.smsweb.sms.services.automation.AutomationSettingsService;
 import com.smsweb.sms.services.automation.BackupScheduleService;
+import com.smsweb.sms.services.automation.DailyFeeReportService;
 import com.smsweb.sms.services.security.SecretCipher;
 import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
@@ -18,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +43,7 @@ public class AppConfigAutomationController {
     private final AllClearMessageService allClearService;
     private final SecretCipher secretCipher;
     private final BirthdayNotificationSettingsService birthdayService;
+    private final DailyFeeReportService feeReportService;
 
     public AppConfigAutomationController(BackupScheduleService backupScheduleService,
                                          AutomationSettingsService settingsService,
@@ -48,7 +51,9 @@ public class AppConfigAutomationController {
                                          AbsenceReportService reportService,
                                          AllClearMessageService allClearService,
                                          SecretCipher secretCipher,
-                                         BirthdayNotificationSettingsService birthdayService) {
+                                         BirthdayNotificationSettingsService birthdayService,
+                                         DailyFeeReportService feeReportService) {
+        this.feeReportService = feeReportService;
         this.birthdayService = birthdayService;
         this.allClearService = allClearService;
         this.backupScheduleService = backupScheduleService;
@@ -195,6 +200,10 @@ public class AppConfigAutomationController {
         Map<String, String> cfg = settingsService.snapshot();
         m.put("reminderLastSent", settingsService.lastSent(cfg, AutomationSettingsService.JOB_REMINDER, schoolId));
         m.put("reportLastSent", settingsService.lastSent(cfg, AutomationSettingsService.JOB_REPORT, schoolId));
+        m.put("feeReportOn", s.isFeeReportOn());
+        m.put("feeReportTime", s.getFeeReportTime().toString());
+        m.put("feeReportReceivers", String.join(", ", s.getFeeReportRecipients()));
+        m.put("feeReportLastSent", settingsService.lastSent(cfg, AutomationSettingsService.JOB_FEE_REPORT, schoolId));
         m.put("backupNoticeOn", s.isBackupNoticeOn());
         m.put("backupNoticeReceivers", String.join(", ", s.getBackupNoticeRecipients()));
         m.put("backupNoticeLastSent", settingsService.lastSent(cfg, AutomationSettingsService.JOB_BACKUP_NOTICE, schoolId));
@@ -238,6 +247,39 @@ public class AppConfigAutomationController {
         r.dayOfMonth = dayOfMonth == null || dayOfMonth.isBlank() ? "1" : dayOfMonth;
         r.recipients = receivers;
         return saved(schoolId, () -> settingsService.saveReport(schoolId, r), "Report settings saved.");
+    }
+
+    @PostMapping("/notifications/fee-report")
+    public ResponseEntity<Map<String, Object>> saveFeeReport(@RequestParam(defaultValue = "false") boolean on,
+                                                             @RequestParam String time,
+                                                             @RequestParam(required = false) String receivers,
+                                                             HttpSession session) {
+        Long schoolId = schoolId(session);
+        AutomationSettingsService.FeeReportRequest r = new AutomationSettingsService.FeeReportRequest();
+        r.on = on;
+        r.time = time;
+        r.recipients = receivers;
+        return saved(schoolId, () -> settingsService.saveFeeReport(schoolId, r), "Fee report settings saved.");
+    }
+
+    /** Sends today's fee report now to the saved receivers (also on a Sunday or holiday). */
+    @PostMapping("/notifications/fee-report/send-now")
+    public ResponseEntity<Map<String, Object>> sendFeeReportNow(HttpSession session) {
+        Long schoolId = schoolId(session);
+        if (schoolId == null) {
+            return fail(HttpStatus.BAD_REQUEST, "No school is linked to your login.");
+        }
+        AutomationSettings s = settingsService.load(schoolId);
+        if (!s.isAccountReady() || s.getFeeReportRecipients().isEmpty()) {
+            return fail(HttpStatus.BAD_REQUEST, "Please save the email account and the receiver email first.");
+        }
+        try {
+            feeReportService.send(s, LocalDate.now());
+            return ok("Today's fee report sent to " + String.join(", ", s.getFeeReportRecipients()) + ".");
+        } catch (Exception e) {
+            log.error("Send fee report now failed for school {}", schoolId, e);
+            return fail(HttpStatus.BAD_GATEWAY, "Could not send the fee report: " + describeMailFailure(e));
+        }
     }
 
     @PostMapping("/notifications/backup-notice")
