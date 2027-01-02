@@ -45,6 +45,9 @@ public class AutomationSettingsService {
     static final String K_REMINDER_TIME = "ATT_REMINDER_TIME_";
     static final String K_REMINDER_GAP = "ATT_REMINDER_GAP_";
     static final String K_REPORT_ON = "ABS_REPORT_ON_";
+    static final String K_FEE_REPORT_TO = "FEE_REPORT_TO_";
+    static final String K_FEE_REPORT_ON = "FEE_REPORT_ON_";
+    static final String K_FEE_REPORT_TIME = "FEE_REPORT_TIME_";
     static final String K_REPORT_DAYS = "ABS_REPORT_DAYS_";
     static final String K_REPORT_FREQ = "ABS_REPORT_FREQ_";
     static final String K_REPORT_TIME = "ABS_REPORT_TIME_";
@@ -64,6 +67,7 @@ public class AutomationSettingsService {
     public static final String JOB_REMINDER_1 = "ATT_REMINDER_1";
     public static final String JOB_REMINDER_2 = "ATT_REMINDER_2";
     public static final String JOB_REPORT = "ABS_REPORT";
+    public static final String JOB_FEE_REPORT = "FEE_REPORT";
     /** "Last sent" note of the backup notice, and the once-a-day mark that stops repeated failure notices. */
     public static final String JOB_BACKUP_NOTICE = "BACKUP_NOTICE";
     public static final String JOB_BACKUP_NOTICE_FAIL = "BACKUP_NOTICE_FAIL";
@@ -213,6 +217,13 @@ public class AutomationSettingsService {
         }
         s.setReminderGapMinutes(parseIntOr(get(cfg, K_REMINDER_GAP, schoolId, "0"), 0));
 
+        s.setFeeReportRecipients(splitRecipients(get(cfg, K_FEE_REPORT_TO, schoolId, "")));
+        s.setFeeReportOn("true".equalsIgnoreCase(get(cfg, K_FEE_REPORT_ON, schoolId, "false")));
+        LocalTime feeTime = AutomationScheduleUtil.parseTime(get(cfg, K_FEE_REPORT_TIME, schoolId, ""));
+        if (feeTime != null) {
+            s.setFeeReportTime(feeTime);
+        }
+
         s.setReportRecipients(splitRecipients(get(cfg, K_REPORT_TO, schoolId, "")));
         s.setReportOn("true".equalsIgnoreCase(get(cfg, K_REPORT_ON, schoolId, "false")));
         int days = parseIntOr(get(cfg, K_REPORT_DAYS, schoolId, ""), AutomationSettings.DEFAULT_THRESHOLD_DAYS);
@@ -291,6 +302,12 @@ public class AutomationSettingsService {
 
     public static class SecurityAlertRequest {
         public boolean on;
+        public String recipients;
+    }
+
+    public static class FeeReportRequest {
+        public boolean on;
+        public String time;
         public String recipients;
     }
 
@@ -448,6 +465,31 @@ public class AutomationSettingsService {
         upsert(K_REPORT_TIME + schoolId, r.time, "Long absence report time (HH:mm), school " + schoolId + ".", schoolId);
         upsert(K_REPORT_DOW + schoolId, AutomationScheduleUtil.dayOfWeekCode(dow), "Weekday of the weekly long absence report, school " + schoolId + ".", schoolId);
         upsert(K_REPORT_DOM + schoolId, dom.toUpperCase(), "Day of month of the monthly long absence report (1-28 or LAST), school " + schoolId + ".", schoolId);
+        return null;
+    }
+
+    /** The branch's daily fee report (collected and cancelled receipts). Same rules as the other notifications. */
+    public String saveFeeReport(Long schoolId, FeeReportRequest r) {
+        if (schoolId == null) {
+            return NO_SCHOOL;
+        }
+        String recipientsError = validateRecipients(r.recipients);
+        if (recipientsError != null) {
+            return recipientsError;
+        }
+        List<String> recipients = splitRecipients(r.recipients);
+        if (!AutomationScheduleUtil.isValidTime(r.time)) {
+            return "Please pick a valid report time.";
+        }
+        if (r.on) {
+            String why = notReadyToSwitchOn(schoolId, recipients);
+            if (why != null) {
+                return why;
+            }
+        }
+        upsert(K_FEE_REPORT_TO + schoolId, String.join(", ", recipients), "Receiver emails of the daily fee report, school " + schoolId + ".", schoolId);
+        upsert(K_FEE_REPORT_ON + schoolId, String.valueOf(r.on), "Daily fee report on/off, school " + schoolId + ".", schoolId);
+        upsert(K_FEE_REPORT_TIME + schoolId, r.time, "Daily fee report time (HH:mm), school " + schoolId + ".", schoolId);
         return null;
     }
 

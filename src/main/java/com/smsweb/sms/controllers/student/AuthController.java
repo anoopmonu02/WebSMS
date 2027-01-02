@@ -11,6 +11,7 @@ import com.smsweb.sms.services.users.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -45,6 +46,12 @@ public class AuthController {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    private static final int MIN_RESET_PASSWORD_LENGTH = 8;
+
+    // Public address of this installation, e.g. https://school.example.com/sms. Used for links sent by e-mail.
+    @Value("${app.public-url:}")
+    private String publicUrl;
 
     @GetMapping("/forgot-password")
     public String showForgotPasswordPage() {
@@ -98,10 +105,7 @@ public class AuthController {
 
         // Create a new token for the user
         PasswordResetToken newToken = passwordResetTokenService.createToken(user);
-        int port = request.getServerPort();
-        String baseUrl = request.getScheme() + "://" + request.getServerName()
-                + (port == 80 || port == 443 ? "" : ":" + port)
-                + request.getContextPath();
+        String baseUrl = resetLinkBaseUrl(request);
         String resetLink = baseUrl + "/auth/reset-password?token=" + newToken.getToken();
         try {
             emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
@@ -148,6 +152,13 @@ public class AuthController {
             return "forgot-password"; // Redirect or show the error page
         }
 
+        // Checked here because the browser check can be bypassed. The token stays valid so the user can retry.
+        if (password.isBlank() || password.length() < MIN_RESET_PASSWORD_LENGTH) {
+            model.addAttribute("error", "Password must be at least " + MIN_RESET_PASSWORD_LENGTH + " characters.");
+            model.addAttribute("token", token);
+            return "reset-password";
+        }
+
         UserEntity user = resetToken.getUser();
         userService.updatePassword(user, password);
         try {
@@ -161,6 +172,19 @@ public class AuthController {
 
         model.addAttribute("message", "Password has been reset successfully.");
         return "successResetPassword"; // Adjust as needed for your success page
+    }
+
+    // The request's host name is chosen by the caller, so it is only a fallback for installations
+    // that have not set app.public-url yet.
+    private String resetLinkBaseUrl(HttpServletRequest request) {
+        if (publicUrl != null && !publicUrl.isBlank()) {
+            return publicUrl.trim().replaceAll("/+$", "");
+        }
+        log.warn("app.public-url (APP_PUBLIC_URL) is not set; building the password reset link from the request address");
+        int port = request.getServerPort();
+        return request.getScheme() + "://" + request.getServerName()
+                + (port == 80 || port == 443 ? "" : ":" + port)
+                + request.getContextPath();
     }
 
     // ── Change Password (for logged-in users) ─────────────────────────────────

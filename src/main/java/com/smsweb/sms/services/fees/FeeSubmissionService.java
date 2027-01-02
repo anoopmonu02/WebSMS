@@ -2492,6 +2492,8 @@ public class FeeSubmissionService {
                     } else{
                         FeeSubmission feeSubmission = feeSubmissionRepository.findById(feeId).get();
                         feeSubmission.setStatus("Inactive");
+                        // Record who cancelled the receipt; lastUpdated (auto) records when.
+                        feeSubmission.setUpdatedBy(userService.getLoggedInUser());
                         feeSubmissionRepository.save(feeSubmission);
                         responseMap.put("success","Fee cancelled successfully for "+student.getStudent().getStudentName());
                     }

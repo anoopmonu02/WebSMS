@@ -523,4 +523,16 @@ public interface FeeSubmissionRepository extends JpaRepository<FeeSubmission, Lo
             @Param("monthName") String monthName
     );
 
+
+    /** Receipts collected in [from, to) for the daily fee report email (all academic years of the school). */
+    @Query("SELECT DISTINCT f FROM FeeSubmission f JOIN FETCH f.academicStudent a JOIN FETCH a.student JOIN FETCH a.grade JOIN FETCH a.section "
+            + "LEFT JOIN FETCH f.createdBy LEFT JOIN FETCH f.paymentBreakup "
+            + "WHERE f.school.id = :schoolId AND f.status = 'Active' AND f.feeSubmissionDate >= :from AND f.feeSubmissionDate < :to ORDER BY f.id")
+    List<FeeSubmission> findCollectedForDailyReport(@Param("schoolId") Long schoolId, @Param("from") java.util.Date from, @Param("to") java.util.Date to);
+
+    /** Receipts cancelled in [from, to): cancelling sets status Inactive and lastUpdated. */
+    @Query("SELECT f FROM FeeSubmission f JOIN FETCH f.academicStudent a JOIN FETCH a.student JOIN FETCH a.grade JOIN FETCH a.section "
+            + "LEFT JOIN FETCH f.updatedBy "
+            + "WHERE f.school.id = :schoolId AND f.status = 'Inactive' AND f.lastUpdated >= :from AND f.lastUpdated < :to ORDER BY f.id")
+    List<FeeSubmission> findCancelledForDailyReport(@Param("schoolId") Long schoolId, @Param("from") java.util.Date from, @Param("to") java.util.Date to);
 }

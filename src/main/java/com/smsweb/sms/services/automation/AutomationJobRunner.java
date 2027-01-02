@@ -42,6 +42,7 @@ public class AutomationJobRunner {
     private final AttendanceReminderService reminderService;
     private final AbsenceReportService reportService;
     private final DbBackupService dbBackupService;
+    private final DailyFeeReportService feeReportService;
 
     /** key to {attempts, lastAttemptMillis}. Keys carry the date (or slot), so old entries are simply never used again. */
     private final Map<String, long[]> attempts = new ConcurrentHashMap<>();
@@ -55,7 +56,9 @@ public class AutomationJobRunner {
     public AutomationJobRunner(AutomationSettingsService settingsService,
                                AttendanceReminderService reminderService,
                                AbsenceReportService reportService,
-                               DbBackupService dbBackupService) {
+                               DbBackupService dbBackupService,
+                               DailyFeeReportService feeReportService) {
+        this.feeReportService = feeReportService;
         this.settingsService = settingsService;
         this.reminderService = reminderService;
         this.reportService = reportService;
@@ -112,6 +115,11 @@ public class AutomationJobRunner {
                         () -> reminderService.checkAndNotify(s, today, true));
             }
         }
+        if (s.isFeeReportOn() && !s.getFeeReportRecipients().isEmpty()
+                && due(cfg, AutomationSettingsService.JOB_FEE_REPORT, schoolId, today, now, s.getFeeReportTime(), 0)) {
+            attempt(AutomationSettingsService.JOB_FEE_REPORT, schoolId, today,
+                    () -> feeReportService.sendScheduled(s, today));
+        }
         if (s.isReportOn() && !s.getReportRecipients().isEmpty()
                 && AutomationScheduleUtil.isReportDay(today, s.getReportFrequency(), s.getReportDayOfWeek(), s.getReportDayOfMonth())
                 && due(cfg, AutomationSettingsService.JOB_REPORT, schoolId, today, now, s.getReportTime(), 0)) {
@@ -161,13 +169,14 @@ public class AutomationJobRunner {
         }
     }
 
-    /** Schools that have at least one of the two features switched on (found from config keys, no school query needed). */
+    /** Schools that have at least one of the scheduled features switched on (found from config keys, no school query needed). */
     static Set<Long> enabledSchools(Map<String, String> cfg) {
         Set<Long> ids = new LinkedHashSet<>();
         for (Map.Entry<String, String> e : cfg.entrySet()) {
             String name = e.getKey();
             String prefix = name.startsWith(AutomationSettingsService.K_REMINDER_ON) ? AutomationSettingsService.K_REMINDER_ON
-                    : name.startsWith(AutomationSettingsService.K_REPORT_ON) ? AutomationSettingsService.K_REPORT_ON : null;
+                    : name.startsWith(AutomationSettingsService.K_REPORT_ON) ? AutomationSettingsService.K_REPORT_ON
+                    : name.startsWith(AutomationSettingsService.K_FEE_REPORT_ON) ? AutomationSettingsService.K_FEE_REPORT_ON : null;
             if (prefix == null || !"true".equalsIgnoreCase(e.getValue())) {
                 continue;
             }
